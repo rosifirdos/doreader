@@ -21,6 +21,57 @@ OLE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 # Password used for the synthetic encrypted fixture (safe to expose in tests).
 FIXTURE_PASSWORD = "rahasia"
 
+# E4 OCR fixtures: 3-page scan at 300 DPI (Latin id/en) and a hybrid PDF whose
+# first two pages have a real text layer while page 3 is a scanned image.
+SCAN_DPI = 300
+SCAN_PAGE_LINES: tuple[tuple[str, ...], ...] = (
+    (
+        "Laporan Hasil Pemeriksaan Tahunan",
+        "Perusahaan menyusun laporan keuangan setiap tahun.",
+        "Audit internal memeriksa catatan transaksi dan aset.",
+        "The finance team reviews every invoice and receipt.",
+        "Semua dokumen disimpan dalam arsip digital yang aman.",
+    ),
+    (
+        "Ringkasan Anggaran dan Realisasi Biaya",
+        "Anggaran proyek mencakup biaya bahan dan tenaga kerja.",
+        "Realisasi pengeluaran dicatat pada akhir setiap bulan.",
+        "The project manager reports progress to the board.",
+        "Setiap perubahan harga harus disetujui oleh komite.",
+    ),
+    (
+        "Rencana Tindak Lanjut dan Evaluasi Mutu",
+        "Tim teknis menguji sistem sebelum tahap produksi.",
+        "Hasil pengujian dicatat dalam formulir kendali mutu.",
+        "All corrective actions must be completed before release.",
+        "Evaluasi tahunan membantu meningkatkan layanan publik.",
+    ),
+)
+HYBRID_TEXT_PAGES: tuple[tuple[str, ...], ...] = (
+    (
+        "Halaman pertama laporan hibrida berisi teks lengkap.",
+        "Laporan keuangan tahunan disusun oleh tim internal.",
+        "Setiap angka diverifikasi sebelum dipublikasikan.",
+        "The annual report summarizes revenue and operating cost.",
+        "Paragraf tambahan memastikan lapisan teks cukup panjang.",
+    ),
+    (
+        "Halaman kedua menjelaskan metode pengumpulan data.",
+        "Survei dilakukan di lima wilayah dengan sampel acak.",
+        "Hasil wawancara dicatat dan diperiksa ulang.",
+        "The research team compares results across all regions.",
+        "Kesimpulan sementara ditinjau oleh komite penasihat.",
+    ),
+)
+HYBRID_SCAN_LINES: tuple[str, ...] = (
+    "Halaman ketiga adalah hasil pindaian tanpa lapisan teks.",
+    "Pemindai membaca dokumen kertas dengan resolusi tinggi.",
+    "Gambar halaman disimpan sebagai satu berkas penuh.",
+    "The scanned page requires optical character recognition.",
+    "Verifikasi manual tetap disarankan untuk angka penting.",
+)
+HYBRID_SCAN_PAGE = 3
+
 
 def _pymupdf():
     try:
@@ -320,6 +371,75 @@ def _draw_grid_table(
         page.insert_text((cell_x0 + 6, baseline), value, fontsize=10)
 
 
+def _render_text_page_png(lines: tuple[str, ...]) -> bytes:
+    """Render ``lines`` as a 300 DPI page image (no text layer) using bundled PDF fonts."""
+
+    pymupdf = _pymupdf()
+    source = pymupdf.open()
+    page = source.new_page(width=595, height=842)
+    y = 120.0
+    for index, line in enumerate(lines):
+        if index == 0:
+            page.insert_text((72, y), line, fontsize=16, fontname="hebo")
+            y += 46.0
+        else:
+            page.insert_text((72, y), line, fontsize=12, fontname="helv")
+            y += 32.0
+    pixmap = page.get_pixmap(dpi=SCAN_DPI, alpha=False)
+    raw_png = pixmap.tobytes("png")
+    source.close()
+
+    from PIL import Image
+
+    with Image.open(io.BytesIO(raw_png)) as rendered:
+        bilevel = rendered.convert("L").point(lambda pixel: 255 if pixel >= 180 else 0, mode="1")
+        buffer = io.BytesIO()
+        bilevel.save(buffer, format="PNG", optimize=True)
+        return buffer.getvalue()
+
+
+def _add_scanned_page(doc, lines: tuple[str, ...]) -> None:
+    png_bytes = _render_text_page_png(lines)
+    page = doc.new_page(width=595, height=842)
+    page.insert_image(page.rect, stream=png_bytes)
+
+
+def make_pdf_scan(path: Path) -> Path:
+    """3-page scanned PDF at 300 DPI with Latin Indonesian/English text (no text layer)."""
+
+    pymupdf = _pymupdf()
+    doc = pymupdf.open()
+    for lines in SCAN_PAGE_LINES:
+        _add_scanned_page(doc, lines)
+    doc.set_metadata({"title": "Pindaian Sintetis Doreader", "creator": "doreader-fixture"})
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
+def make_pdf_hybrid(path: Path) -> Path:
+    """Hybrid PDF: pages 1-2 have a text layer, page 3 is a scanned image."""
+
+    pymupdf = _pymupdf()
+    doc = pymupdf.open()
+    for lines in HYBRID_TEXT_PAGES:
+        page = doc.new_page(width=595, height=842)
+        y = 96.0
+        for index, line in enumerate(lines):
+            page.insert_text(
+                (72, y),
+                line,
+                fontsize=14 if index == 0 else 11,
+                fontname="hebo" if index == 0 else "helv",
+            )
+            y += 28.0
+    _add_scanned_page(doc, HYBRID_SCAN_LINES)
+    doc.set_metadata({"title": "Laporan Hibrida Sintetis", "creator": "doreader-fixture"})
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
 def make_pdf_tables(path: Path) -> Path:
     """3-page PDF with one simple ruled table per page (golden tables fixture)."""
 
@@ -567,6 +687,10 @@ def generate_all(out_dir: Path) -> Path:
     make_pdf_tables(out_dir / "tables.pdf")
     make_pdf_merged_table(out_dir / "merged-table.pdf")
     make_pdf_images(out_dir / "images.pdf")
+
+    # E4 scan & hybrid OCR fixtures
+    make_pdf_scan(out_dir / "scan.pdf")
+    make_pdf_hybrid(out_dir / "hybrid.pdf")
 
     # Extension does not match real content
     make_docx(out_dir / "fake.pdf")  # DOCX bytes with a .pdf name

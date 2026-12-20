@@ -8,7 +8,7 @@ import pytest
 from conftest import run_cli
 from doreader.result import COMMAND_NAMES
 
-# E3: PDF read/tables/pages/images are implemented; only ocr (E4) and batch (E7) remain.
+# E4: all PDF commands (including ocr) are implemented; only batch (E7) remains.
 IMPLEMENTED = {
     "doctor",
     "inspect",
@@ -19,6 +19,7 @@ IMPLEMENTED = {
     "outline",
     "images",
     "pages",
+    "ocr",
 }
 UNIMPLEMENTED = [name for name in COMMAND_NAMES if name not in IMPLEMENTED]
 
@@ -63,7 +64,7 @@ def test_unimplemented_command_does_not_touch_stdout_with_logs(
     cli, samples: Path, validate_envelope
 ):
     result = cli(
-        "ocr",
+        "batch",
         str(samples / "sample.pdf"),
         "--format",
         "json",
@@ -76,12 +77,12 @@ def test_unimplemented_command_does_not_touch_stdout_with_logs(
 
 
 def test_unimplemented_command_still_validates_cli_arguments(cli, validate_envelope):
-    # Missing required FILE -> exit 2 (usage), not exit 5.
-    result = cli("ocr", "--format", "json")
+    # Missing required INPUT -> exit 2 (usage), not exit 5.
+    result = cli("batch", "--format", "json")
     assert result.code == 2
     envelope = result.json()
     validate_envelope(envelope)
-    assert envelope["command"] == "ocr"
+    assert envelope["command"] == "batch"
     assert envelope["error"]["code"] == 2
 
 

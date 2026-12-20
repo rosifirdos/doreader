@@ -40,15 +40,16 @@ tidak menyebut `doreader` dan walaupun alat baca bawaan tersedia.
 | OCR halaman scan | `ocr` |
 | Banyak file → bundle + `manifest.json` | `batch` |
 
-> **Status implementasi (v0.3, E3):** aktif untuk PDF: `doctor`, `inspect` (format + struktur
+> **Status implementasi (E4):** semua perintah PDF aktif: `doctor`, `inspect` (format + struktur
 > PDF: halaman, text layer, enkripsi, outline, metadata, rekomendasi), `read` (bundle
-> `content.md`, `meta.json`, `tables/`, `manifest.json`, opsional `images/`), `text` (penanda
-> halaman, multi-kolom, `--pages`, `--mode`, `--max-chars`, Unicode/ligatur), `tables` (CSV +
-> `tables.json` + Markdown, deteksi sel gabungan), `metadata`, `outline`, `images` (dedupe
-> sha256 + `images.json`), dan `pages` (render PNG). `ocr` (E4), `batch` (E7), serta perintah
-> DOCX (`inspect` struktur, `read`, `text`, `tables`, `metadata`, `outline`, `images`, `pages`)
-> masih mengembalikan error terstruktur exit code 5. Sampaikan hal ini apa adanya ke pengguna;
-> jangan mengarang hasil.
+> `content.md`, `meta.json`, `tables/`, `manifest.json`, opsional `images/` + `ocr.json`,
+> `--ocr auto|force|never`), `text` (penanda halaman, multi-kolom, `--pages`, `--mode`,
+> `--max-chars`, Unicode/ligatur), `tables` (CSV + `tables.json` + Markdown, deteksi sel
+> gabungan), `metadata`, `outline`, `images` (dedupe sha256 + `images.json`), `pages` (render
+> PNG), dan `ocr` (RapidOCR default/Tesseract opsional, `--lang id+en`, cache `.ocr-cache.json`).
+> `batch` (E7) serta perintah DOCX (`inspect` struktur, `read`, `text`, `tables`, `metadata`,
+> `outline`, `images`, `pages`) masih mengembalikan error terstruktur exit code 5. Sampaikan
+> hal ini apa adanya ke pengguna; jangan mengarang hasil.
 
 ## Prasyarat & `doctor`
 
@@ -82,10 +83,13 @@ doreader <command> [opsi] <file> --format json
 5. **Butuh data tabel:** `doreader tables <file> --format csv --out <dir>` lalu baca CSV di
    `<dir>/tables/` (atau `--format json` untuk metadata+sel). Sel gabungan diberi warning dan
    dicatat di `tables.json` (`merged_cells`); sel kiri-atas berisi teks, sel tercakup kosong.
-6. **Text layer tidak ada / sebagian (scan):** `doreader read <file> --ocr auto` (E3: tanpa
-   backend OCR hanya warning + fallback). `doreader ocr <file>` baru tersedia di E4 (exit 5);
-   untuk sekarang pakai fallback `doreader pages <file> --pages … --dpi 150` lalu baca PNG
-   secara visual. Bila `read --tables` tidak menemukan tabel, ikuti saran `pages` yang sama.
+6. **Text layer tidak ada / sebagian (scan/hybrid):** `doreader read <file> --ocr auto --lang id+en`
+   → halaman `none`/`partial` di-OCR, sumber tercatat di `ocr.json` + `<!-- source: … -->`.
+   OCR khusus: `doreader ocr <file> --pages … --lang id+en --out <dir> [--force]`. Tanpa backend:
+   `read` tetap sukses dengan warning + `pip install -r requirements-ocr.txt`; `ocr` exit 5.
+   Bila confidence rendah/garbled (`--ocr force`) atau `--ocr never`: fallback `doreader pages
+   <file> --pages … --dpi 150` lalu baca PNG secara visual. Bila `read --tables` tidak
+   menemukan tabel, ikuti saran `pages` yang sama.
 7. **Layout ekstrem (tabel tanpa garis, multi-kolom rumit):**
    `doreader pages <file> --pages N --dpi 150` → baca gambar halaman dengan kemampuan vision.
 8. **Banyak file:** `doreader batch <inputs> --out <dir> --tasks text,tables,metadata --format json`
@@ -110,12 +114,13 @@ JSON selalu absolut. `--out` default ke folder temp sistem `<temp>/doreader/<slu
 | `outline <file>` | `--format md\|json`, `--password` (PDF) |
 | `images <file>` | `--pages`, `--out`, `--password`, `--ocr-images`, `--lang` |
 | `pages <file>` | `--pages 3,5-7`, `--dpi 150`, `--out`, `--password` |
-
-Arti `--out`: `read --out DIR` → bundle langsung di `DIR`; `tables --out DIR` → `DIR/tables/`
-(`table-NNN.csv` + `tables.json`); `images --out DIR` → `DIR/images/` (`image-NNN.<ext>` +
-`images.json`); `pages --out DIR` → `page-NNN.png` langsung di `DIR`.
-| `ocr <file>` | `--pages`, `--lang id+en`, `--out`, `--force` |
+| `ocr <file>` | `--pages`, `--lang id+en`, `--out`, `--force`, `--dpi 300`, `--password` |
 | `batch <input...>` | `--out`, `--tasks`, `--jobs N`, `--resume`, `--recursive`, `--continue-on-error` |
+
+Arti `--out`: `read --out DIR` → bundle langsung di `DIR`; `ocr --out DIR` → `DIR/ocr.json` +
+`DIR/.ocr-cache.json`; `tables --out DIR` → `DIR/tables/` (`table-NNN.csv` + `tables.json`);
+`images --out DIR` → `DIR/images/` (`image-NNN.<ext>` + `images.json`); `pages --out DIR` →
+`page-NNN.png` langsung di `DIR`.
 
 Detail lengkap: `references/commands.md`. Skema output: `references/output-schema.md`.
 
@@ -155,9 +160,10 @@ doreader tables "proposal.docx" --format csv --out "proposal-out"
 # Banyak file sekaligus
 doreader batch ./invoices --out ./out/invoices --tasks text,tables,metadata --format json
 
-# Scan tanpa text layer
+# Scan tanpa text layer / hybrid
 doreader inspect "scan.pdf" --format json
 doreader read "scan.pdf" --out "scan-out" --ocr auto --lang id+en
+doreader ocr "scan.pdf" --pages 1-3 --lang id+en --out "scan-out" --format json
 
 # PDF terenkripsi (password hanya lewat flag, jangan pernah ditulis ulang)
 doreader text "rahasia.pdf" --password "…" --format json

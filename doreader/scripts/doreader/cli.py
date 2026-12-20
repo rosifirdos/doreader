@@ -261,6 +261,16 @@ def build_parser() -> DoreaderArgumentParser:
     )
     p_ocr.add_argument("--out", metavar="DIR", help="Folder output untuk hasil OCR.")
     p_ocr.add_argument("--force", action="store_true", help="Paksa OCR ulang meski cache tersedia.")
+    p_ocr.add_argument(
+        "--dpi",
+        type=int,
+        default=300,
+        metavar="N",
+        help="Resolusi render halaman sebelum OCR (default: 300).",
+    )
+    p_ocr.add_argument(
+        "--password", metavar="PASSWORD", help="Password untuk PDF terenkripsi."
+    )
     _add_format_option(p_ocr)
 
     # batch ----------------------------------------------------------------
@@ -560,6 +570,21 @@ def _cmd_images(args: argparse.Namespace) -> CommandOutput:
     )
 
 
+def _cmd_ocr(args: argparse.Namespace) -> CommandOutput:
+    from .pdf.ocr import run_ocr_command
+
+    detection = _load_pdf_command(args, "ocr")
+    return run_ocr_command(
+        detection,
+        pages_spec=args.pages,
+        lang=args.lang,
+        out_dir=args.out,
+        force=args.force,
+        dpi=args.dpi,
+        password=args.password,
+    )
+
+
 def _cmd_read(args: argparse.Namespace) -> CommandOutput:
     from .pipeline.bundle import run_read_command
 
@@ -582,9 +607,8 @@ def _cmd_not_implemented(args: argparse.Namespace) -> CommandOutput:
     raise CapabilityUnavailableError(
         f"Perintah '{command}' belum diimplementasikan pada milestone ini.",
         hint=(
-            "Saat ini yang aktif untuk PDF: 'doctor', 'inspect', 'read', 'text', 'tables', "
-            "'metadata', 'outline', 'images', dan 'pages'. 'ocr' dan 'batch' menyusul pada "
-            "epic berikutnya. Lihat PRD Bagian 12 untuk jadwal epic."
+            "Untuk PDF semua perintah baca sudah aktif (termasuk 'ocr'); 'batch' dan perintah "
+            "DOCX menyusul pada epic berikutnya. Lihat PRD Bagian 12 untuk jadwal epic."
         ),
         next=["doreader doctor", "doreader --help"],
     )
@@ -600,6 +624,7 @@ _HANDLERS: dict[str, Callable[[argparse.Namespace], CommandOutput]] = {
     "outline": _cmd_outline,
     "images": _cmd_images,
     "pages": _cmd_pages,
+    "ocr": _cmd_ocr,
 }
 
 

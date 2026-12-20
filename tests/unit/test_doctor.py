@@ -90,6 +90,7 @@ def test_doctor_with_rapidocr_available(monkeypatch):
     assert rapid["installed"] is True
     assert rapid["usable"] is True
     assert rapid["is_default"] is True
+    assert rapid["languages"] == ["id", "en"]
     assert out.warnings == []
     assert out.next == []
     assert "siap penuh" in out.markdown

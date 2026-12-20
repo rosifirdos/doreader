@@ -1,8 +1,8 @@
 # Referensi perintah `doreader`
 
-> Status: **E3 (PDF tabel & render halaman)**. Aktif untuk PDF: `doctor`, `inspect`, `read`,
-> `text`, `tables`, `metadata`, `outline`, `images`, dan `pages`. `ocr` (E4), `batch` (E7),
-> serta perintah DOCX masih mengembalikan error terstruktur exit code 5.
+> Status: **E4 (PDF scan & OCR)**. Semua perintah PDF sudah aktif: `doctor`, `inspect`, `read`,
+> `text`, `tables`, `metadata`, `outline`, `images`, `pages`, dan `ocr`. `batch` (E7) serta
+> perintah DOCX masih mengembalikan error terstruktur exit code 5.
 > Semua perintah mendukung `--format md|json` (default `md`); `tables` juga `csv`.
 
 ## Konvensi umum
@@ -24,6 +24,8 @@ Tidak pernah gagal hanya karena OCR belum terpasang.
 
 - Data JSON: `python`, `packages`, `ocr` (`available`, `default_backend`, `backends`),
   `formats_supported`, `core_ready`, `ocr_ready`.
+- `ocr.backends[]` berisi `name`, `dist`, `installed`, `usable`, `is_default`, `languages`
+  (RapidOCR: `["id","en"]` bila usable; Tesseract: kode tessdata yang terpasang + `binary`).
 
 ## `doreader inspect <path...>`
 
@@ -55,33 +57,35 @@ dari ekstensi — plus ukuran byte dan SHA-256. Untuk PDF, menambah ringkasan st
 
 ## `doreader read <file>`
 
-**Aktif di E3 untuk PDF** (DOCX → exit 5 sampai E5). Pipeline satu perintah: teks →
-metadata → tabel → (opsional) gambar → bundle di `--out DIR` (default
+**Aktif di E4 untuk PDF** (DOCX → exit 5 sampai E5). Pipeline satu perintah: teks →
+OCR (bila perlu) → metadata → tabel → (opsional) gambar → bundle di `--out DIR` (default
 `<temp>/doreader/<slug>`).
 
 | Opsi | Default | Keterangan |
 |---|---|---|
 | `--out DIR` | temp | Folder output bundle (langsung di `DIR`) |
 | `--pages RANGE` | semua | Rentang halaman |
-| `--ocr MODE` | `auto` | `auto` \| `force` \| `never` (backend OCR baru di E4; lihat catatan) |
-| `--lang LANGS` | `id+en` | Bahasa OCR (disimpan di data; dipakai E4) |
+| `--ocr MODE` | `auto` | `auto` (halaman `none`/`partial` saja) \| `force` (semua halaman, abaikan cache) \| `never` (tanpa backend) |
+| `--lang LANGS` | `id+en` | Bahasa OCR (`id`, `en`, `id+en`, alias `ind`/`eng`) |
 | `--tables / --no-tables` | aktif | Ekstraksi tabel ke `tables/` |
 | `--images` | nonaktif | Ekstrak gambar ke `images/` + `images.json` |
 | `--max-chars N` | 40000 | Batas isi yang dicetak ke stdout |
 | `--password PW` | — | Password dokumen terenkripsi |
 
 Artefak yang ditulis: `content.md` (teks berurutan dengan penanda `<!-- page: N -->` …
-`<!-- /page -->`, rujukan `[Tabel N → tables/table-NNN.csv]`, dan gambar
-`![Gambar N: hal. P](images/image-NNN.ext)` bila `--images`), `meta.json`,
-`manifest.json`, `tables/tables.json` + `tables/table-NNN.csv` (bila `--tables`), dan
-`images/images.json` + gambar (bila `--images`).
+`<!-- /page -->`, penanda sumber `<!-- source: … -->` bila OCR dipakai, rujukan
+`[Tabel N → tables/table-NNN.csv]`, dan gambar `![Gambar N: hal. P](images/image-NNN.ext)`
+bila `--images`), `meta.json`, `manifest.json`, `tables/tables.json` +
+`tables/table-NNN.csv` (bila `--tables`), `images/images.json` + gambar (bila `--images`),
+serta `ocr.json` + `.ocr-cache.json` (hanya bila pipeline OCR dijalankan).
 
 - Data JSON: `format`, `bundle_dir`, `out_dir`, `pages_total`, `pages`, `ocr_mode`,
-  `ocr_lang`, `tables_requested`, `images_requested`, `truncated`, `chars_total`,
-  `chars_returned`, `text`, `outputs` (`bundle`, `content`, `meta`, `manifest`,
-  `tables_json`, `tables[]` path absolut CSV, `images_json`, `images[]`, `ocr`),
-  `counts` (`pages`, `tables`, `images`), `tables` (metadata tabel), `images` (metadata
-  gambar).
+  `ocr_lang`, `ocr_backend` (null bila OCR tidak berjalan), `ocr_pages` (nomor halaman hasil
+  OCR), `ocr_json` (path absolut atau null), `tables_requested`, `images_requested`,
+  `truncated`, `chars_total`, `chars_returned`, `text`, `outputs` (`bundle`, `content`,
+  `meta`, `manifest`, `tables_json`, `tables[]` path absolut CSV, `images_json`, `images[]`,
+  `ocr`), `counts` (`pages`, `tables`, `images`), `tables` (metadata tabel), `images`
+  (metadata gambar).
 - `manifest.json`: `schema_version`, `command: "read"`, `status`, `source`, `output_dir`,
   `outputs` (sama dengan `data.outputs`), `counts`, `warnings`, `next`.
 - Bila `--tables` aktif dan tidak ada tabel: status `ok`, `counts.tables: 0`,
@@ -89,9 +93,17 @@ Artefak yang ditulis: `content.md` (teks berurutan dengan penanda `<!-- page: N 
 - Bila `--max-chars` memotong: `data.truncated: true`, `data.text` berisi penanda
   `[... terpotong: …]` + saran `doreader text … --pages …`; `content.md` di disk selalu
   lengkap (tidak terpotong).
-- OCR di E3: teks diambil dari lapisan teks yang ada. Halaman tanpa lapisan teks tetap
-  sukses dengan warning + saran `pages`; `--ocr force` memberi warning bahwa OCR baru
-  tersedia di E4; `--ocr never` tidak pernah memanggil OCR.
+- **OCR (E4):** `--ocr auto` hanya memproses halaman `text_layer` `none`/`partial`; bila
+  semua halaman bertext-layer penuh, backend tidak diprobe dan tidak ada `ocr.json`/penanda
+  sumber. `--ocr force` meng-OCR semua halaman terpilih dan mengabaikan cache. `--ocr never`
+  tidak pernah memilih/mengimpor/memanggil backend dan tidak membuat `ocr.json`/cache; halaman
+  tanpa teks diberi warning.
+- Saat OCR berjalan, `ocr.json` mencatat setiap halaman terpilih (`source: "text-layer"` atau
+  `"ocr"` + confidence/backend/lang) dan `content.md` memuat `<!-- source: text-layer -->`
+  atau `<!-- source: ocr (<backend>, confidence: 0.99) -->`. Halaman `partial`/`none` yang
+  tetap gagal/kosong, confidence rendah (< 0.6), atau `--ocr never` pada halaman scan memunculkan
+  warning + saran `doreader pages`. Tanpa backend OCR: `read` tetap exit 0 dengan teks
+  text-layer + warning berisi `pip install -r requirements-ocr.txt` (bukan exit 5).
 - PDF terenkripsi, rusak total → exit 3; halaman di luar jangkauan/argumen salah → exit 2;
   DOCX → exit 5 (E5). `--password` tidak pernah ditulis ke manifest/log.
 
@@ -191,7 +203,7 @@ Field JSON: `format`, `pages`, `has_outline`, `count`, `outline: [{level, title,
 | `--pages RANGE` | semua | Rentang halaman |
 | `--out DIR` | temp | Folder output; artefak di `DIR/images/` |
 | `--password PW` | — | Password PDF terenkripsi |
-| `--ocr-images` | nonaktif | OCR teks pada gambar (E3: warning backend belum tersedia E4; gambar tetap diekstrak) |
+| `--ocr-images` | nonaktif | OCR teks pada gambar (belum aktif; warning + gambar tetap diekstrak) |
 | `--lang LANGS` | `id+en` | Bahasa OCR |
 
 - Format asli dipertahankan bila memungkinkan (`ext` dari PyMuPDF, fallback Pillow, terakhir
@@ -228,14 +240,33 @@ agar bisa dibaca visual oleh agent. File `page-NNN.png` ditulis langsung ke `--o
 
 ## `doreader ocr <file>`
 
-OCR lokal halaman scan; hasil di `ocr.json` (teks, confidence, sumber per halaman).
+**Aktif di E4 untuk PDF** (DOCX → exit 5 sampai E5). OCR lokal halaman scan/hybrid dengan
+backend RapidOCR (default) atau Tesseract (opsional); hasil di `ocr.json` (teks, confidence,
+sumber, backend, bahasa per halaman) + Markdown berpenanda halaman/sumber di stdout.
 
 | Opsi | Default | Keterangan |
 |---|---|---|
 | `--pages RANGE` | semua | Rentang halaman |
-| `--lang LANGS` | `id+en` | Bahasa OCR |
-| `--out DIR` | temp | Folder output |
-| `--force` | nonaktif | Abaikan cache OCR |
+| `--lang LANGS` | `id+en` | Bahasa OCR (`id`, `en`, `id+en`, alias `ind`/`eng`) |
+| `--out DIR` | temp | Folder output untuk `ocr.json` + `.ocr-cache.json` |
+| `--force` | nonaktif | Abaikan cache OCR, OCR ulang halaman terpilih |
+| `--dpi N` | 300 | Resolusi render halaman sebelum OCR (bilangan bulat 72–600) |
+| `--password PW` | — | Password PDF terenkripsi |
+
+- `ocr.json`: `schema_version`, `command: "ocr"`, `status`, `format: "pdf"`, `source`,
+  `backend`, `languages`, `lang`, `dpi`, `pages_total`, `pages_selected`, `count`,
+  `confidence_avg`, `pages[]` dengan `{page, source: "ocr", text, confidence, backend, lang,
+  cached, duration_ms}`, `warnings`.
+- Data JSON: `format`, `backend`, `languages`, `lang`, `dpi`, `pages_total`, `pages`,
+  `count`, `confidence_avg`, `out_dir`, `ocr_json`, `cached_pages`, `computed_pages`,
+  `pages_detail`, `text`.
+- Cache `.ocr-cache.json` disimpan di folder `--out`, kunci berbasis SHA-256 file + halaman +
+  DPI + bahasa + backend. Run kedua dengan parameter sama memakai cache (`cached_pages`
+  bertambah); `--force` menghitung ulang.
+- Tanpa backend OCR → exit 5 dengan `hint` berisi `pip install -r requirements-ocr.txt` dan
+  `error.details` berisi laporan backend; bahasa tidak didukung/`--dpi`/`--pages` salah → exit 2;
+  PDF rusak/terenkripsi tanpa/salah password → exit 3. Password tidak pernah dicatat.
+- Confidence rendah (< 0.6) atau halaman kosong → warning + `next` saran `doreader pages`.
 
 ## `doreader batch <input...>`
 

@@ -3,13 +3,15 @@
 Agent Skill + Python CLI untuk membaca, mengekstrak, dan mengubah dokumen **PDF** dan **DOCX**
 menjadi teks, tabel, metadata, gambar, dan bundle terstruktur — tanpa menulis skrip ad-hoc.
 
-> Status: **E3 (PDF tabel & render halaman)** — untuk PDF sudah aktif: `doctor`, `inspect`,
-> `read` (bundle `content.md`, `meta.json`, `tables/`, `manifest.json`, opsional `images/`),
-> `text`, `tables` (CSV + `tables.json` + Markdown, deteksi sel gabungan), `metadata`,
-> `outline`, `images` (dedupe sha256 + `images.json`), dan `pages` (render PNG `--dpi`).
-> Termasuk `--pages`, `--password`, auto-repair PDF rusak ringan, deteksi teks garbled,
-> `--max-chars`, serta fallback visual `pages`. `ocr` (E4), `batch` (E7), dan perintah DOCX
-> masih mengembalikan error terstruktur (exit 5) sampai epic berikutnya selesai.
+> Status: **E4 (PDF scan & OCR)** — untuk PDF sudah aktif: `doctor`, `inspect`, `read`
+> (bundle `content.md`, `meta.json`, `tables/`, `manifest.json`, opsional `images/` dan
+> `ocr.json`), `text`, `tables` (CSV + `tables.json` + Markdown, deteksi sel gabungan),
+> `metadata`, `outline`, `images` (dedupe sha256 + `images.json`), `pages` (render PNG
+> `--dpi`), dan `ocr` (RapidOCR default / Tesseract opsional, bahasa `id`/`en`/`id+en`,
+> cache `.ocr-cache.json`). Termasuk `--pages`, `--password`, `--ocr auto|force|never`,
+> penanda sumber per halaman, auto-repair PDF rusak ringan, deteksi teks garbled,
+> `--max-chars`, serta fallback visual `pages`. `batch` (E7) dan perintah DOCX masih
+> mengembalikan error terstruktur (exit 5) sampai epic berikutnya selesai.
 
 ## Quickstart
 
@@ -38,6 +40,10 @@ python doreader/scripts/doreader.py read laporan.pdf --out laporan-out --format 
 python doreader/scripts/doreader.py tables laporan.pdf --out laporan-out --format json
 python doreader/scripts/doreader.py images laporan.pdf --out laporan-out --format json
 python doreader/scripts/doreader.py pages laporan.pdf --pages 3 --dpi 150 --out laporan-out/pages
+
+# 8. Scan & OCR lokal (RapidOCR default; tanpa backend -> exit 5 + perintah instalasi)
+python doreader/scripts/doreader.py read scan.pdf --out scan-out --ocr auto --lang id+en --format json
+python doreader/scripts/doreader.py ocr scan.pdf --pages 1-3 --lang id+en --out scan-out --format json
 ```
 
 Atau pasang sebagai paket Python agar tersedia perintah `doreader`:

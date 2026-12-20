@@ -4,8 +4,13 @@
 |---|---|---|
 | `doreader: command not found` | Paket belum dipasang | Jalankan `python "<skill-dir>/scripts/doreader.py" …` atau `pip install -e .` |
 | Exit 5: dependensi inti hilang | `pip install -r requirements.txt` belum dijalankan | Jalankan perintah dari `error.hint`; cek `doreader doctor` |
-| Exit 5: `Perintah '…' belum diimplementasikan` | `ocr` (E4), `batch` (E7), atau perintah DOCX (E5/E6) | Untuk PDF gunakan `read`/`text`/`tables`/`metadata`/`outline`/`images`/`pages`; perintah DOCX hadir di epic berikutnya |
-| Exit 5: backend OCR belum terpasang | `rapidocr-onnxruntime` tidak terpasang | `pip install -r requirements-ocr.txt`, atau fallback `doreader pages` |
+| Exit 5: `Perintah '…' belum diimplementasikan` | `batch` (E7) atau perintah DOCX (E5/E6) | Untuk PDF semua perintah sudah aktif (`read`/`text`/`tables`/`metadata`/`outline`/`images`/`pages`/`ocr`); perintah DOCX hadir di epic berikutnya |
+| Exit 5: backend OCR belum terpasang (`ocr`) | `rapidocr-onnxruntime` (dan Tesseract) tidak terpasang; `DOREADER_OCR_BACKEND=none` aktif | Jalankan `pip install -r requirements-ocr.txt`, cek `doreader doctor --format json`; atau fallback `doreader pages` lalu baca PNG |
+| `read` warning "backend OCR tidak tersedia" | Halaman `none`/`partial` memerlukan OCR tetapi backend tidak ada | `read` tetap sukses dengan text-layer; pasang `requirements-ocr.txt` atau pakai `--ocr never` + `pages` |
+| `ocr` lambat / mengulang halaman sama | Cache `.ocr-cache.json` di `--out` tidak dipakai (file/parameter berubah atau `--force`, `--ocr force`) | Pastikan `--out` sama dan parameter (`--dpi`, `--lang`, backend) konsisten; hapus cache untuk memaksa ulang |
+| Confidence OCR rendah / teks kacau | Scan buram, miring, resolusi rendah, tulisan tangan, atau layout ekstrem | Verifikasi visual via `doreader pages "<file>" --pages … --dpi 150`; coba `--dpi 300`, `--lang id+en`, atau `--ocr force` untuk teks garbled |
+| `ocr` exit 2: bahasa tidak didukung | `--lang` di luar `id`/`en` (atau alias `ind`/`eng`) | Lihat `error.details.supported`; pakai `id`, `en`, atau `id+en` |
+| `doctor` bahasa Tesseract `eng`/`ind` | Laporan mengikuti kode tessdata terpasang | Normal; `--lang` tetap menerima `id`/`en` (alias `ind`/`eng`) |
 | Exit 2: `--dpi harus berupa bilangan bulat antara 36 dan 600` | Nilai `--dpi` di luar rentang/bukan angka | Pakai mis. `--dpi 150` (default) atau `--dpi 300` |
 | `tables`: "Tidak ada tabel yang terdeteksi" | Tabel tanpa garis / hasil scan / layout kompleks | Ikuti saran di `next`: `doreader pages "<file>" --pages … --dpi 150`, lalu baca PNG secara visual |
 | `tables`/`read`: warning "sel gabungan" / "struktur ditandai tidak pasti" | Sel merged atau geometri garis tidak konsisten | Baca `tables.json` → `merged_cells` (0-based `row/col/rowspan/colspan/value`); sel kiri-atas berisi teks, sel tercakup kosong; verifikasi visual dengan `pages` bila ragu |

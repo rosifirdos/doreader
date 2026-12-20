@@ -11,6 +11,7 @@ import sys
 from dataclasses import dataclass
 from typing import Any
 
+from .ocr.rapidocr_backend import SUPPORTED_LANGUAGES as RAPIDOCR_LANGUAGES
 from .result import CommandOutput
 
 
@@ -120,8 +121,7 @@ def _probe_ocr(packages: dict[str, dict[str, Any]]) -> dict[str, Any]:
             "installed": rapid_installed,
             "usable": rapid_installed,
             "is_default": True,
-            # Deteksi bahasa backend RapidOCR diimplementasikan di epic E4.
-            "languages": [],
+            "languages": list(RAPIDOCR_LANGUAGES) if rapid_installed else [],
         },
         {
             "name": "tesseract",

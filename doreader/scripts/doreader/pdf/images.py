@@ -324,8 +324,8 @@ def run_images_command(
     warnings.extend(result.warnings)
     if ocr_images:
         warnings.append(
-            "--ocr-images belum tersedia pada milestone ini (backend OCR hadir di epic E4); "
-            "gambar diekstrak tanpa OCR."
+            "--ocr-images belum tersedia pada milestone ini; gambar diekstrak tanpa OCR. "
+            "Gunakan 'doreader ocr' pada PDF scan atau 'doreader pages' untuk membaca visual."
         )
 
     bundle_root = (

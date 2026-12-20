@@ -77,7 +77,9 @@ terenkripsi, 4 batch sebagian, 5 dependensi/kapabilitas tidak tersedia.
 ```
 
 `doctor` tetap mengembalikan `status: "ok"` dan exit 0 walau ada pustaka/OCR yang belum
-terpasang; kekurangan dilaporkan lewat `warnings` dan `next`.
+terpasang; kekurangan dilaporkan lewat `warnings` dan `next`. Bila backend usable,
+`backends[].languages` terisi: RapidOCR `["id", "en"]`, Tesseract kode tessdata yang terpasang
+(mis. `["eng", "ind"]`).
 
 ## Payload `inspect`
 
@@ -309,9 +311,53 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 - Dedupe SHA-256: gambar identik hanya ditulis sekali; `pages[]` mencatat semua halaman
   asal, `page` adalah halaman pertama. Format asli dipertahankan bila memungkinkan.
 - Batas: 50 MiB per gambar, 500 gambar unik (kelebihan dilewati + warning).
-  `--ocr-images` di E3 memberi warning bahwa backend OCR hadir di E4.
+  `--ocr-images` belum aktif: memberi warning dan gambar tetap diekstrak tanpa OCR.
 
-## Payload `read` (PDF, E3)
+## Payload `ocr` (PDF, E4)
+
+```json
+{
+  "format": "pdf",
+  "backend": "rapidocr",
+  "languages": ["id", "en"],
+  "lang": "id+en",
+  "dpi": 300,
+  "pages_total": 3,
+  "pages": [1, 2, 3],
+  "count": 3,
+  "confidence_avg": 0.9891,
+  "out_dir": "D:\\out\\scan",
+  "ocr_json": "D:\\out\\scan\\ocr.json",
+  "cached_pages": 0,
+  "computed_pages": 3,
+  "pages_detail": [
+    {
+      "page": 1,
+      "source": "ocr",
+      "text": "Laporan Hasil Pemeriksaan Tahunan\n…",
+      "confidence": 0.9936,
+      "backend": "rapidocr",
+      "lang": "id+en",
+      "cached": false,
+      "duration_ms": 1234
+    }
+  ],
+  "text": "<!-- page: 1 -->\n<!-- source: ocr (rapidocr, confidence: 0.99) -->\n…\n<!-- /page -->"
+}
+```
+
+- `ocr.json` di folder `--out` memuat `schema_version`, `command: "ocr"`, `status`,
+  `format: "pdf"`, `source`, `backend`, `languages`, `lang`, `dpi`, `pages_total`,
+  `pages_selected`, `count`, `confidence_avg`, `pages[]` (bentuk sama dengan
+  `pages_detail`), dan `warnings`. `pages[]` adalah kontrak utama; `duration_ms` dan
+  `cached` bersifat non-deterministik/operasional.
+- `confidence` per halaman 0–1 atau `null` (untuk `source: "text-layer"` di `read`);
+  `confidence_avg` merata-ratakan entri ber-confidence atau `null` bila tidak ada.
+- Cache `.ocr-cache.json` berada di folder `--out`; kunci = SHA-256 file + halaman + DPI +
+  bahasa + backend. `--force` mengabaikan cache. Run kedua menandai `cached: true` dan
+  mengisi `cached_pages`.
+
+## Payload `read` (PDF, E4)
 
 ```json
 {
@@ -322,12 +368,15 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
   "pages": [1, 2, 3],
   "ocr_mode": "auto",
   "ocr_lang": "id+en",
+  "ocr_backend": "rapidocr",
+  "ocr_pages": [3],
+  "ocr_json": "D:\\out\\laporan\\ocr.json",
   "tables_requested": true,
   "images_requested": false,
   "truncated": false,
   "chars_total": 475,
   "chars_returned": 475,
-  "text": "<!-- page: 1 -->\n…\n[Tabel 1 → tables/table-001.csv]\n<!-- /page -->\n…",
+  "text": "<!-- page: 1 -->\n<!-- source: text-layer -->\n…\n<!-- /page -->\n…",
   "outputs": {
     "bundle": "D:\\out\\laporan",
     "content": "D:\\out\\laporan\\content.md",
@@ -337,7 +386,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
     "tables": ["D:\\out\\laporan\\tables\\table-001.csv"],
     "images_json": null,
     "images": [],
-    "ocr": null
+    "ocr": "D:\\out\\laporan\\ocr.json"
   },
   "counts": { "pages": 3, "tables": 1, "images": 0 },
   "tables": [{ "index": 1, "page": 1, "file": "table-001.csv", "…": "…" }],
@@ -356,25 +405,35 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 - `--no-tables`: `tables_requested: false`, `outputs.tables: []`, `outputs.tables_json: null`,
   folder `tables/` tidak dibuat. Tanpa tabel terdeteksi: `status: "ok"`, `counts.tables: 0`,
   warning berisi saran `doreader pages …` + `next`.
-- OCR di E3: halaman tanpa lapisan teks tetap sukses dengan warning + saran `pages`;
-  `--ocr force` memberi warning backend OCR baru di E4; `--ocr never` tidak memanggil OCR.
-  `outputs.ocr` bernilai `null` sampai E4.
+- OCR `auto`: hanya halaman `none`/`partial` yang di-OCR. Bila tidak ada yang perlu OCR,
+  `ocr_backend: null`, `ocr_pages: []`, `ocr_json: null`, `outputs.ocr: null`, dan tidak ada
+  `ocr.json`/`.ocr-cache.json`/penanda sumber. `force`: semua halaman terpilih di-OCR
+  (abaikan cache). `never`: tidak memanggil backend, tidak membuat `ocr.json`/cache; halaman
+  scan diberi warning.
+- Saat OCR berjalan: `ocr.json` mencatat semua halaman terpilih (`source: "text-layer"` atau
+  `"ocr"`), `content.md` memuat `<!-- source: text-layer -->` atau
+  `<!-- source: ocr (<backend>, confidence: 0.99) -->`, dan `outputs.ocr` berisi path absolut.
+  Tanpa backend: `read` tetap exit 0 dengan warning + `pip install -r requirements-ocr.txt`.
+- `ocr.json` pada `read`: bentuk sama dengan `ocr` command, dengan `command: "read"`,
+  `ocr_mode`, dan `pages_selected` = seluruh halaman terpilih (termasuk `text-layer`).
 
-## Struktur bundle (E3: `read` PDF)
+## Struktur bundle (E4: `read` PDF)
 
 ```
 <out>/
 ├── manifest.json
 ├── meta.json
 ├── content.md
+├── ocr.json, .ocr-cache.json              (hanya bila pipeline OCR dijalankan)
 ├── tables/tables.json, table-001.csv, …
 ├── images/images.json, image-001.png, …   (hanya bila --images)
 └── pages/page-003.png                     (hanya bila render diminta)
 ```
 
-Penanda di `content.md`: `<!-- page: N -->` … `<!-- /page -->` (PDF), `<!-- section: N -->`,
-`<!-- header: default -->`, `<!-- footer: default -->` (DOCX, E5+), rujukan
-`[Tabel 1 → tables/table-001.csv]`, `![Gambar 1: hal. 1](images/image-001.png)`,
+Penanda di `content.md`: `<!-- page: N -->` … `<!-- /page -->` (PDF), `<!-- source: text-layer -->`
+atau `<!-- source: ocr (backend, confidence: 0.99) -->` (PDF, saat OCR berjalan),
+`<!-- section: N -->`, `<!-- header: default -->`, `<!-- footer: default -->` (DOCX, E5+),
+rujukan `[Tabel 1 → tables/table-001.csv]`, `![Gambar 1: hal. 1](images/image-001.png)`,
 `Footnote [^1]`, `Komentar (Nama, tanggal): ...` (DOCX, E6).
 
 Field non-deterministik (`generated_at`, `duration_ms`) dikecualikan dari pengujian golden.

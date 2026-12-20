@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from ..detect import Detection
@@ -20,7 +20,7 @@ from .common import (
     with_markdown_notices,
     wrap_pdf_error,
 )
-from .quality import GarbledResult, detect_garbled
+from .quality import GarbledResult, PageTextInfo, analyze_page, detect_garbled
 
 TEXT_MODES: tuple[str, ...] = ("plain", "blocks", "layout")
 
@@ -89,6 +89,7 @@ class PdfTextExtraction:
     garbled_pages: list[int]
     garbled: GarbledResult
     repaired: bool
+    page_infos: list[PageTextInfo] = field(default_factory=list)
 
     @property
     def garbled_suspected(self) -> bool:
@@ -325,10 +326,12 @@ def extract_from_open_pdf(
     raw_parts: list[str] = []
     empty_pages: list[int] = []
     garbled_pages: list[int] = []
+    page_infos: list[PageTextInfo] = []
     for number in selected_pages:
         try:
             page = doc[number - 1]
             body, raw_sample = render_page(page, mode)
+            page_infos.append(analyze_page(page, number, raw_text=raw_sample))
         except Exception as exc:  # noqa: BLE001 - converted to a structured error
             raise wrap_pdf_error(exc, opened.detection) from None
         if not body.strip():
@@ -350,6 +353,7 @@ def extract_from_open_pdf(
         garbled_pages=garbled_pages,
         garbled=garbled,
         repaired=opened.repaired,
+        page_infos=page_infos,
     )
 
 

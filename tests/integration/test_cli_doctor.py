@@ -43,6 +43,12 @@ def test_doctor_json_envelope_is_valid(cli, validate_envelope):
     assert data["ocr"]["default_backend"] == "rapidocr"
     assert data["ocr"]["available"] == data["ocr_ready"]
     assert data["ocr"]["available"] == any(b["usable"] for b in backends.values())
+    for backend in backends.values():
+        assert isinstance(backend["languages"], list)
+    if backends["rapidocr"]["usable"]:
+        assert backends["rapidocr"]["languages"] == ["id", "en"]
+    else:
+        assert backends["rapidocr"]["languages"] == []
 
 
 def test_doctor_without_ocr_still_returns_valid_envelope(cli, validate_envelope, tmp_path: Path):

@@ -1,4 +1,4 @@
-"""Single-command PDF read pipeline: text + metadata + tables + images → bundle."""
+"""Single-command PDF read pipeline: text + OCR + metadata + tables + images → bundle."""
 
 from __future__ import annotations
 
@@ -7,11 +7,20 @@ from pathlib import Path
 from typing import Any
 
 from ..detect import Detection
+from ..ocr import DEFAULT_OCR_DPI, OCR_INSTALL_COMMAND, parse_language_spec, select_backend
 from ..pdf.images import (
     extract_pdf_images,
     write_pdf_images,
 )
 from ..pdf.metadata import extract_metadata
+from ..pdf.ocr import (
+    OCR_JSON_FILENAME,
+    OcrPageResult,
+    build_ocr_payload,
+    make_text_layer_result,
+    run_ocr_pages,
+    source_marker,
+)
 from ..pdf.tables import (
     extract_pdf_tables,
     write_tables,
@@ -74,6 +83,35 @@ def _inject_page_references(
     return _PAGE_BLOCK_RE.sub(repl, text)
 
 
+def _split_page_bodies(text: str) -> dict[int, str]:
+    """Return rendered text body per page (without page/source markers)."""
+
+    bodies: dict[int, str] = {}
+    for match in _PAGE_BLOCK_RE.finditer(text):
+        bodies[int(match.group(2))] = match.group(3).strip("\n")
+    return bodies
+
+
+def _merge_page_sources(text: str, entries: dict[int, OcrPageResult]) -> str:
+    """Rewrite page blocks with source markers and OCR text where available."""
+
+    def repl(match: re.Match[str]) -> str:
+        number = int(match.group(2))
+        body = match.group(3).strip("\n")
+        entry = entries.get(number)
+        if entry is None:
+            return match.group(0)
+        if entry.source == "ocr" and entry.text.strip():
+            body = entry.text.strip("\n")
+        lines = [f"<!-- page: {number} -->", source_marker(entry)]
+        if body:
+            lines.append(body)
+        lines.append("<!-- /page -->")
+        return "\n".join(lines)
+
+    return _PAGE_BLOCK_RE.sub(repl, text)
+
+
 def _render_read_markdown(
     *,
     detection: Detection,
@@ -82,6 +120,8 @@ def _render_read_markdown(
     tables_count: int,
     images_count: int,
     body: str,
+    ocr_json_path: Path | None = None,
+    ocr_pages_count: int = 0,
 ) -> str:
     lines = [
         f'doreader read - "{detection.path.name}" (PDF, {pages_total} halaman)',
@@ -92,6 +132,8 @@ def _render_read_markdown(
         artifacts.append(f"tables/ ({tables_count} tabel)")
     if images_count:
         artifacts.append(f"images/ ({images_count} gambar)")
+    if ocr_json_path is not None:
+        artifacts.append(f"ocr.json ({ocr_pages_count} halaman OCR)")
     lines.append(f"Artefak  : {', '.join(artifacts)}")
     return "\n".join(lines) + "\n\n" + body
 
@@ -108,7 +150,7 @@ def run_read_command(
     max_chars: int,
     password: str | None,
 ) -> CommandOutput:
-    """Handler for ``doreader read <file>`` (PDF pipeline for E3)."""
+    """Handler for ``doreader read <file>`` (PDF pipeline for E3/E4)."""
 
     if max_chars < 1:
         raise UsageError(
@@ -116,6 +158,7 @@ def run_read_command(
             hint="Contoh: --max-chars 40000.",
             next=["doreader read --help"],
         )
+    normalized_lang = "+".join(parse_language_spec(lang))
 
     extraction = extract_pdf_text(
         detection,
@@ -126,6 +169,14 @@ def run_read_command(
     )
     selected = list(extraction.pages)
     pages_total = extraction.pages_total
+    page_infos = {info.page: info for info in extraction.page_infos}
+    page_bodies = _split_page_bodies(extraction.text)
+
+    bundle_dir = (
+        Path(out_dir).expanduser().resolve()
+        if out_dir
+        else default_out_dir(slugify(detection.path.stem))
+    )
 
     warnings: list[str] = []
     next_steps: list[str] = []
@@ -139,40 +190,111 @@ def run_read_command(
     if extraction.repaired:
         _add_unique(warnings, "PDF rusak ringan terdeteksi dan dipulihkan otomatis.")
 
-    # OCR is implemented in E4; until then read extracts available text layers and warns.
-    if ocr_mode == "force":
-        _add_unique(
-            warnings,
-            "Mode --ocr force belum diimplementasikan pada milestone ini (epic E4); "
-            "teks diambil dari lapisan teks yang tersedia.",
-        )
-    if extraction.empty_pages:
-        pages_label = format_page_list(extraction.empty_pages)
+    # ------------------------------------------------------------------
+    # OCR (E4): auto = halaman partial/none, force = semua halaman, never = tidak sama sekali
+    # ------------------------------------------------------------------
+    ocr_entries: dict[int, OcrPageResult] = {}
+    ordered_ocr_entries: list[OcrPageResult] = []
+    ocr_backend_name: str | None = None
+    ocr_json_path: Path | None = None
+    ocr_meta: dict[str, Any] | None = None
+    backend_missing = False
+    pages_needing_ocr: list[int] = []
+    if ocr_mode == "auto":
+        pages_needing_ocr = [
+            page
+            for page in selected
+            if page_infos.get(page) is not None
+            and page_infos[page].text_layer in ("none", "partial")
+        ]
+    elif ocr_mode == "force":
+        pages_needing_ocr = list(selected)
+
+    if pages_needing_ocr:
+        backend = select_backend()
+        if backend is None:
+            backend_missing = True
+            pages_label = format_page_list(pages_needing_ocr)
+            _add_unique(
+                warnings,
+                f"Halaman {pages_label} memerlukan OCR (mode --ocr {ocr_mode}), tetapi backend "
+                f"OCR tidak tersedia. Pasang dengan '{OCR_INSTALL_COMMAND}', lalu jalankan ulang; "
+                "atau gunakan 'doreader pages' untuk pemeriksaan visual.",
+            )
+            _add_unique(next_steps, OCR_INSTALL_COMMAND)
+            page_spec = format_page_spec(pages_needing_ocr)
+            _add_unique(
+                next_steps,
+                f'doreader pages "{detection.path}" --pages {page_spec} --dpi 150 '
+                f'--out "{bundle_dir / "pages"}"',
+            )
+        else:
+            ocr_run = run_ocr_pages(
+                detection,
+                pages=pages_needing_ocr,
+                lang=normalized_lang,
+                out_dir=bundle_dir,
+                password=password,
+                force=ocr_mode == "force",
+                dpi=DEFAULT_OCR_DPI,
+                command="read",
+                backend=backend,
+            )
+            ocr_backend_name = ocr_run.backend
+            for warning in ocr_run.warnings:
+                _add_unique(warnings, warning)
+            for entry in ocr_run.results:
+                ocr_entries[entry.page] = entry
+            for page in selected:
+                if page not in ocr_entries:
+                    ocr_entries[page] = make_text_layer_result(page, page_bodies.get(page, ""))
+                ordered_ocr_entries.append(ocr_entries[page])
+            ocr_json_path = bundle_dir / OCR_JSON_FILENAME
+            ocr_meta = {
+                "backend": ocr_run.backend,
+                "languages": ocr_run.languages,
+                "lang": ocr_run.lang,
+                "dpi": ocr_run.dpi,
+            }
+
+    unresolved_empty = [page for page in extraction.empty_pages if page not in ocr_entries]
+    if unresolved_empty:
+        pages_label = format_page_list(unresolved_empty)
         if ocr_mode == "never":
             _add_unique(
                 warnings,
                 f"Halaman {pages_label} tidak memiliki lapisan teks; --ocr never aktif sehingga "
                 "tidak ada OCR yang dijalankan. Gunakan 'doreader pages' untuk pemeriksaan visual.",
             )
-        else:
+        elif not backend_missing:
             _add_unique(
                 warnings,
-                f"Halaman {pages_label} tidak memiliki lapisan teks; OCR otomatis belum tersedia "
-                "pada milestone ini (epic E4). Gunakan 'doreader pages' untuk fallback visual.",
+                f"Halaman {pages_label} tidak memiliki lapisan teks; gunakan 'doreader pages' "
+                "untuk fallback visual.",
             )
-    if extraction.garbled_suspected:
+
+    partial_pages = [
+        info.page for info in extraction.page_infos if info.text_layer == "partial"
+    ]
+    if ocr_mode == "never" and partial_pages:
+        _add_unique(
+            warnings,
+            f"Halaman {format_page_list(partial_pages)} hanya memiliki sebagian lapisan teks; "
+            "--ocr never aktif sehingga tidak ada OCR yang dijalankan.",
+        )
+
+    ocr_covered_all = bool(ordered_ocr_entries) and all(
+        entry.source == "ocr" for entry in ordered_ocr_entries
+    )
+    if extraction.garbled_suspected and not ocr_covered_all:
         pages = extraction.garbled_pages or selected
         _add_unique(
             warnings,
             f"Teks pada halaman {format_page_list(pages)} terdeteksi kemungkinan rusak/garbled "
-            f"(rasio karakter valid {extraction.garbled.valid_ratio:.2f}); pertimbangkan OCR.",
+            f"(rasio karakter valid {extraction.garbled.valid_ratio:.2f}); pertimbangkan OCR "
+            "(--ocr force).",
         )
 
-    bundle_dir = (
-        Path(out_dir).expanduser().resolve()
-        if out_dir
-        else default_out_dir(slugify(detection.path.stem))
-    )
     bundle_dir.mkdir(parents=True, exist_ok=True)
 
     meta_result = extract_metadata(detection, password=password)
@@ -234,8 +356,11 @@ def run_read_command(
         images_json_path = written_images.images_json
         image_paths = [str(path) for path in written_images.image_paths]
 
+    base_content = extraction.text
+    if ocr_entries:
+        base_content = _merge_page_sources(base_content, ocr_entries)
     content_md = _inject_page_references(
-        extraction.text,
+        base_content,
         tables=tables_meta,
         images=images_meta,
     )
@@ -273,7 +398,7 @@ def run_read_command(
         "tables": table_csv_paths,
         "images_json": str(images_json_path) if images_json_path else None,
         "images": image_paths,
-        "ocr": None,
+        "ocr": str(ocr_json_path) if ocr_json_path else None,
     }
     counts = {
         "pages": len(selected),
@@ -290,6 +415,25 @@ def run_read_command(
     )
     write_json_file(manifest_path, manifest)
 
+    if ocr_json_path is not None and ocr_meta is not None:
+        ocr_payload = build_ocr_payload(
+            command="read",
+            detection=detection,
+            backend=ocr_meta["backend"],
+            languages=ocr_meta["languages"],
+            lang=ocr_meta["lang"],
+            dpi=ocr_meta["dpi"],
+            pages_total=pages_total,
+            pages_selected=selected,
+            entries=ordered_ocr_entries,
+            warnings=warnings,
+            ocr_mode=ocr_mode,
+        )
+        write_json_file(ocr_json_path, ocr_payload)
+
+    ocr_page_numbers = [
+        entry.page for entry in ordered_ocr_entries if entry.source == "ocr"
+    ]
     data: dict[str, Any] = {
         "format": "pdf",
         "bundle_dir": str(bundle_dir),
@@ -297,7 +441,10 @@ def run_read_command(
         "pages_total": pages_total,
         "pages": selected,
         "ocr_mode": ocr_mode,
-        "ocr_lang": lang,
+        "ocr_lang": normalized_lang,
+        "ocr_backend": ocr_backend_name,
+        "ocr_pages": ocr_page_numbers,
+        "ocr_json": str(ocr_json_path) if ocr_json_path else None,
         "tables_requested": tables_enabled,
         "images_requested": images_enabled,
         "truncated": truncated,
@@ -316,6 +463,8 @@ def run_read_command(
         tables_count=len(tables_meta),
         images_count=len(images_meta),
         body=limited.text,
+        ocr_json_path=ocr_json_path,
+        ocr_pages_count=len(ocr_page_numbers),
     ).rstrip("\n")
     if warnings:
         markdown += "\n\nPeringatan:\n" + "\n".join(f"- {warning}" for warning in warnings)

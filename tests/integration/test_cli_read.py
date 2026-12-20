@@ -283,34 +283,40 @@ def test_read_max_chars_invalid_is_usage_error(
 def test_read_ocr_modes_without_backend_never_crash(
     cli, samples: Path, tmp_path: Path, validate_envelope
 ):
-    # mixed.pdf page 2 has no text layer.
-    for mode, expected_fragment in (
-        ("auto", "OCR otomatis belum tersedia"),
-        ("never", "--ocr never"),
-        ("force", "--ocr force belum diimplementasikan"),
-    ):
+    # mixed.pdf page 2 has no text layer and page 3 is a partial text layer + image.
+    for mode in ("auto", "never", "force"):
         bundle = tmp_path / f"ocr-{mode}"
         result = cli(
             "read",
             str(samples / "mixed.pdf"),
+            "--no-tables",
             "--ocr",
             mode,
             "--out",
             str(bundle),
             "--format",
             "json",
+            env={"DOREADER_OCR_BACKEND": "none"},
         )
         assert result.code == 0, result.stderr
         envelope = validate_envelope(result.json())
         assert envelope["status"] == "ok"
-        assert envelope["data"]["ocr_mode"] == mode
+        data = envelope["data"]
+        assert data["ocr_mode"] == mode
+        assert data["outputs"]["ocr"] is None
+        assert not (bundle / "ocr.json").exists()
         warnings = " ".join(envelope["warnings"])
-        assert "tidak memiliki lapisan teks" in warnings
-        assert any(expected_fragment in warning for warning in envelope["warnings"])
         if mode == "never":
-            assert not any(
-                "OCR otomatis belum tersedia" in warning for warning in envelope["warnings"]
-            )
+            assert "tidak memiliki lapisan teks" in warnings
+            assert "--ocr never" in warnings
+            assert "pip install -r requirements-ocr.txt" not in warnings
+        else:
+            assert "backend OCR tidak tersedia" in warnings
+            assert "pip install -r requirements-ocr.txt" in warnings
+            assert "pip install -r requirements-ocr.txt" in envelope["next"]
+        # Text-layer pages are still included in the bundle.
+        content = (bundle / "content.md").read_text(encoding="utf-8")
+        assert "Halaman pertama memiliki lapisan teks lengkap" in content
 
 
 def test_read_encrypted_pdf(cli, samples: Path, tmp_path: Path, validate_envelope):
