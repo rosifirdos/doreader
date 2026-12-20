@@ -1,0 +1,555 @@
+"""Command-line interface for doreader.
+
+stdout always carries the command result (Markdown or JSON envelope);
+diagnostic logs go to stderr. Exit codes follow PRD Bagian 6.5.
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import os
+import sys
+from collections.abc import Callable, Sequence
+from typing import Any
+
+from . import __version__
+from .detect import (
+    FORMAT_LABELS,
+    detect_file,
+    unsupported_error,
+)
+from .doctor import collect_doctor
+from .result import (
+    COMMAND_NAMES,
+    CapabilityUnavailableError,
+    CommandOutput,
+    DoreaderError,
+    ExitCode,
+    UsageError,
+    make_envelope,
+    render_error_markdown,
+    render_json,
+)
+from .util.paths import resolve_input
+from .util.text import DEFAULT_MAX_CHARS
+
+logger = logging.getLogger("doreader")
+
+
+class DoreaderArgumentParser(argparse.ArgumentParser):
+    """ArgumentParser that raises a structured UsageError instead of exiting."""
+
+    def error(self, message: str) -> None:  # type: ignore[override]
+        raise UsageError(
+            f"Argumen CLI tidak valid: {message}",
+            hint="Jalankan 'doreader --help' atau 'doreader <command> --help'.",
+        )
+
+
+def _add_format_option(
+    parser: argparse.ArgumentParser,
+    *,
+    choices: tuple[str, ...] = ("md", "json"),
+) -> None:
+    parser.add_argument(
+        "--format",
+        choices=choices,
+        default="md",
+        help="Format keluaran: md (default) atau json.",
+    )
+
+
+def _add_file_argument(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("file", metavar="FILE", help="Path file PDF atau DOCX.")
+
+
+def build_parser() -> DoreaderArgumentParser:
+    """Build the root parser with all subcommands registered."""
+
+    parser = DoreaderArgumentParser(
+        prog="doreader",
+        description=(
+            "Agent Skill + CLI untuk membaca PDF dan DOCX. "
+            "Semua perintah mencetak hasil ke stdout dan log ke stderr."
+        ),
+        epilog="Dokumentasi lengkap: references/commands.md di folder skill.",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+    )
+    subparsers = parser.add_subparsers(
+        dest="command",
+        metavar="<command>",
+        parser_class=DoreaderArgumentParser,
+    )
+
+    # doctor ---------------------------------------------------------------
+    p_doctor = subparsers.add_parser(
+        "doctor",
+        help="Cek lingkungan: Python, pustaka, backend OCR, format didukung.",
+        description="Memeriksa lingkungan dan melaporkan kapabilitas yang tersedia.",
+    )
+    _add_format_option(p_doctor)
+
+    # inspect --------------------------------------------------------------
+    p_inspect = subparsers.add_parser(
+        "inspect",
+        help="Deteksi format nyata, ukuran, dan SHA-256 file (tahap E1: deteksi format).",
+        description=(
+            "Mendeteksi format file dari isi (bukan ekstensi). "
+            "Inspeksi struktur mendalam (halaman, text layer, section) ditambahkan di E2/E5."
+        ),
+    )
+    p_inspect.add_argument("paths", nargs="+", metavar="PATH", help="Satu atau lebih file.")
+    _add_format_option(p_inspect)
+
+    # read -----------------------------------------------------------------
+    p_read = subparsers.add_parser(
+        "read",
+        help="Pipeline satu perintah: teks/OCR, metadata, tabel, dan bundle output.",
+        description="Membaca dokumen dan menulis bundle (content.md, meta.json, tables/, ...).",
+    )
+    _add_file_argument(p_read)
+    p_read.add_argument("--out", metavar="DIR", help="Folder output untuk bundle.")
+    p_read.add_argument("--pages", metavar="RANGE", help="Rentang halaman, mis. 1,3-5,9.")
+    p_read.add_argument(
+        "--ocr",
+        choices=("auto", "force", "never"),
+        default="auto",
+        help="Mode OCR untuk halaman scan (default: auto).",
+    )
+    p_read.add_argument(
+        "--lang", default="id+en", metavar="LANGS", help="Bahasa OCR (default: id+en)."
+    )
+    p_read.add_argument(
+        "--tables",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Ekstrak tabel (default: aktif).",
+    )
+    p_read.add_argument("--images", action="store_true", help="Ekstrak gambar ke images/.")
+    p_read.add_argument(
+        "--max-chars",
+        type=int,
+        default=DEFAULT_MAX_CHARS,
+        metavar="N",
+        help=f"Batas karakter isi yang dicetak (default: {DEFAULT_MAX_CHARS}).",
+    )
+    p_read.add_argument(
+        "--password", metavar="PASSWORD", help="Password untuk dokumen terenkripsi."
+    )
+    _add_format_option(p_read)
+
+    # text -----------------------------------------------------------------
+    p_text = subparsers.add_parser(
+        "text",
+        help="Ekstrak teks dengan penanda halaman/section.",
+        description="Mengekstrak teks berurutan dengan penanda halaman (PDF) atau section (DOCX).",
+    )
+    _add_file_argument(p_text)
+    p_text.add_argument("--pages", metavar="RANGE", help="Rentang halaman, mis. 1,3-5,9.")
+    p_text.add_argument(
+        "--mode",
+        choices=("plain", "blocks", "layout"),
+        default="layout",
+        help="Mode ekstraksi teks (default: layout).",
+    )
+    p_text.add_argument(
+        "--max-chars",
+        type=int,
+        default=DEFAULT_MAX_CHARS,
+        metavar="N",
+        help=f"Batas karakter keluaran (default: {DEFAULT_MAX_CHARS}).",
+    )
+    p_text.add_argument(
+        "--password", metavar="PASSWORD", help="Password untuk dokumen terenkripsi."
+    )
+    _add_format_option(p_text)
+
+    # tables ---------------------------------------------------------------
+    p_tables = subparsers.add_parser(
+        "tables",
+        help="Ekstrak tabel ke CSV/JSON/Markdown.",
+        description="Mengekstrak tabel dari PDF atau DOCX beserta anchor lokasinya.",
+    )
+    _add_file_argument(p_tables)
+    p_tables.add_argument("--pages", metavar="RANGE", help="Rentang halaman, mis. 1,3-5,9.")
+    p_tables.add_argument("--out", metavar="DIR", help="Folder output untuk CSV/JSON.")
+    _add_format_option(p_tables, choices=("md", "json", "csv"))
+
+    # metadata -------------------------------------------------------------
+    p_metadata = subparsers.add_parser(
+        "metadata",
+        help="Tampilkan metadata dokumen.",
+        description="Menampilkan metadata PDF atau DOCX dalam format md/json.",
+    )
+    _add_file_argument(p_metadata)
+    _add_format_option(p_metadata)
+
+    # outline --------------------------------------------------------------
+    p_outline = subparsers.add_parser(
+        "outline",
+        help="Daftar isi PDF (bookmark) atau struktur heading DOCX.",
+        description="Menampilkan daftar isi PDF atau struktur heading DOCX.",
+    )
+    _add_file_argument(p_outline)
+    _add_format_option(p_outline)
+
+    # images ---------------------------------------------------------------
+    p_images = subparsers.add_parser(
+        "images",
+        help="Ekstrak gambar + manifest anchor.",
+        description="Mengekstrak gambar tertanam ke images/ beserta manifest dan anchornya.",
+    )
+    _add_file_argument(p_images)
+    p_images.add_argument("--out", metavar="DIR", help="Folder output untuk gambar.")
+    p_images.add_argument(
+        "--ocr-images", action="store_true", help="Jalankan OCR pada gambar berisi teks."
+    )
+    p_images.add_argument(
+        "--lang", default="id+en", metavar="LANGS", help="Bahasa OCR (default: id+en)."
+    )
+    _add_format_option(p_images)
+
+    # pages ----------------------------------------------------------------
+    p_pages = subparsers.add_parser(
+        "pages",
+        help="Render halaman terpilih ke PNG (untuk dibaca visual oleh agent).",
+        description="Merender halaman PDF terpilih menjadi gambar PNG.",
+    )
+    _add_file_argument(p_pages)
+    p_pages.add_argument("--pages", metavar="RANGE", help="Rentang halaman, mis. 3,5-7.")
+    p_pages.add_argument(
+        "--dpi", type=int, default=150, metavar="N", help="Resolusi render (default: 150)."
+    )
+    p_pages.add_argument("--out", metavar="DIR", help="Folder output untuk PNG.")
+    _add_format_option(p_pages)
+
+    # ocr ------------------------------------------------------------------
+    p_ocr = subparsers.add_parser(
+        "ocr",
+        help="OCR halaman scan.",
+        description="Menjalankan OCR lokal pada halaman terpilih dan menulis ocr.json.",
+    )
+    _add_file_argument(p_ocr)
+    p_ocr.add_argument("--pages", metavar="RANGE", help="Rentang halaman, mis. 1,3-5,9.")
+    p_ocr.add_argument(
+        "--lang", default="id+en", metavar="LANGS", help="Bahasa OCR (default: id+en)."
+    )
+    p_ocr.add_argument("--out", metavar="DIR", help="Folder output untuk hasil OCR.")
+    p_ocr.add_argument("--force", action="store_true", help="Paksa OCR ulang meski cache tersedia.")
+    _add_format_option(p_ocr)
+
+    # batch ----------------------------------------------------------------
+    p_batch = subparsers.add_parser(
+        "batch",
+        help="Proses banyak file/folder/glob menjadi bundle + manifest.",
+        description="Memproses banyak dokumen sekaligus dengan manifest terstruktur dan resume.",
+    )
+    p_batch.add_argument("inputs", nargs="+", metavar="INPUT", help="File, folder, atau pola glob.")
+    p_batch.add_argument("--out", metavar="DIR", help="Folder output untuk semua bundle.")
+    p_batch.add_argument(
+        "--tasks",
+        default="text,tables,metadata",
+        metavar="LIST",
+        help="Daftar tugas dipisah koma (default: text,tables,metadata).",
+    )
+    p_batch.add_argument(
+        "--jobs", type=int, default=1, metavar="N", help="Jumlah pekerja paralel (default: 1)."
+    )
+    p_batch.add_argument("--resume", action="store_true", help="Lewati file yang sudah selesai.")
+    p_batch.add_argument(
+        "--recursive", action="store_true", help="Telusuri folder secara rekursif."
+    )
+    p_batch.add_argument(
+        "--continue-on-error",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Lanjutkan meski ada file gagal (default: aktif).",
+    )
+    p_batch.add_argument(
+        "--fail-fast", action="store_true", help="Hentikan batch pada file gagal pertama."
+    )
+    _add_format_option(p_batch)
+
+    return parser
+
+
+# ---------------------------------------------------------------------------
+# Handlers
+# ---------------------------------------------------------------------------
+
+
+def _cmd_doctor(args: argparse.Namespace) -> CommandOutput:
+    return collect_doctor()
+
+
+def _render_inspect_markdown(
+    items: list[dict[str, Any]],
+    warnings: list[str],
+    summary: dict[str, Any] | None = None,
+) -> str:
+    lines: list[str] = []
+    if summary is not None:
+        lines.append(
+            "doreader inspect - "
+            f"{summary['total']} path, {summary['supported']} didukung, {summary['failed']} gagal"
+        )
+    else:
+        lines.append("doreader inspect")
+    for item in items:
+        if "format" not in item:
+            message = item.get("error", {}).get("message", "gagal")
+            lines.append(f"- {item.get('path', '?')}: GAGAL - {message}")
+            continue
+        fmt = item.get("format", "?")
+        label = FORMAT_LABELS.get(fmt, fmt)
+        supported = "didukung" if item.get("supported") else "tidak didukung"
+        ext_state = "sesuai" if item.get("extension_ok", True) else "TIDAK sesuai"
+        lines.append(f"- {item.get('path', '?')}")
+        lines.append(f"  Format   : {label} ({fmt}) - {supported}")
+        lines.append(f"  Ukuran   : {item.get('size_bytes', 0)} byte")
+        lines.append(f"  SHA-256  : {item.get('sha256', '-')}")
+        lines.append(f"  Ekstensi : {item.get('extension') or '(tanpa ekstensi)'} ({ext_state})")
+        if "error" in item:
+            lines.append(f"  Status   : GAGAL - {item['error'].get('message', '')}")
+    if warnings:
+        lines.append("Peringatan:")
+        lines.extend(f"  - {warning}" for warning in warnings)
+    return "\n".join(lines) + "\n"
+
+
+def _inspect_single(raw: str) -> CommandOutput:
+    detection = detect_file(raw)
+    if not detection.supported:
+        raise unsupported_error(detection)
+    item = detection.to_dict()
+    warnings: list[str] = []
+    if not detection.extension_ok:
+        warnings.append(
+            f"Ekstensi file '{detection.extension}' tidak sesuai dengan format sebenarnya "
+            f"({detection.format})."
+        )
+    markdown = _render_inspect_markdown([item], warnings)
+    return CommandOutput(
+        data=item,
+        markdown=markdown,
+        source=detection.to_source(),
+        warnings=warnings,
+    )
+
+
+def _inspect_many(raw_paths: list[str]) -> CommandOutput:
+    items: list[dict[str, Any]] = []
+    failures: list[DoreaderError] = []
+    warnings: list[str] = []
+    for raw in raw_paths:
+        try:
+            detection = detect_file(raw)
+        except UsageError as exc:
+            failures.append(exc)
+            items.append({"path": str(resolve_input(raw)), "error": exc.to_dict()})
+            continue
+        if not detection.supported:
+            error = unsupported_error(detection)
+            failures.append(error)
+            entry = detection.to_dict()
+            entry["error"] = error.to_dict()
+            items.append(entry)
+            continue
+        items.append(detection.to_dict())
+        if not detection.extension_ok:
+            warnings.append(
+                f"{detection.path.name}: ekstensi '{detection.extension}' tidak sesuai dengan "
+                f"format sebenarnya ({detection.format})."
+            )
+    if len(failures) == len(raw_paths):
+        # Prioritaskan error format (kode 3) agar exit code deterministik.
+        non_usage = [err for err in failures if err.code != int(ExitCode.USAGE)]
+        raise (non_usage or failures)[0]
+    for error in failures:
+        warnings.append(f"Gagal: {error.message}")
+    summary = {
+        "total": len(raw_paths),
+        "supported": len(raw_paths) - len(failures),
+        "failed": len(failures),
+    }
+    status = "partial" if failures else "ok"
+    next_steps = ["doreader inspect <path-yang-didukung> --format json"] if failures else []
+    return CommandOutput(
+        data={"files": items, **summary},
+        markdown=_render_inspect_markdown(items, warnings, summary),
+        warnings=warnings,
+        next=next_steps,
+        status=status,
+    )
+
+
+def _cmd_inspect(args: argparse.Namespace) -> CommandOutput:
+    paths = list(args.paths)
+    if len(paths) == 1:
+        return _inspect_single(paths[0])
+    return _inspect_many(paths)
+
+
+def _cmd_not_implemented(args: argparse.Namespace) -> CommandOutput:
+    command = getattr(args, "command", "cli")
+    raise CapabilityUnavailableError(
+        f"Perintah '{command}' belum diimplementasikan pada milestone ini (E1).",
+        hint=(
+            "Saat ini hanya 'doctor' dan 'inspect' (deteksi format) yang aktif. "
+            "Lihat PRD Bagian 12 untuk jadwal epic."
+        ),
+        next=["doreader doctor", "doreader --help"],
+    )
+
+
+_HANDLERS: dict[str, Callable[[argparse.Namespace], CommandOutput]] = {
+    "doctor": _cmd_doctor,
+    "inspect": _cmd_inspect,
+}
+
+
+# ---------------------------------------------------------------------------
+# Entry point helpers
+# ---------------------------------------------------------------------------
+
+
+def _force_utf8_stdio() -> None:
+    """Force UTF-8 on stdout/stderr (important on Windows, including redirected output)."""
+
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            try:
+                reconfigure(encoding="utf-8", errors="replace")
+            except (ValueError, OSError):
+                pass
+
+
+def _configure_logging() -> None:
+    level_name = os.environ.get("DOREADER_LOG", "WARNING").upper()
+    level = getattr(logging, level_name, logging.WARNING)
+    root = logging.getLogger("doreader")
+    root.handlers.clear()
+    handler = logging.StreamHandler(sys.stderr)
+    handler.setFormatter(logging.Formatter("doreader: %(levelname)s: %(message)s"))
+    root.addHandler(handler)
+    root.setLevel(level)
+    root.propagate = False
+
+
+def _peek_format(argv: Sequence[str]) -> str:
+    fmt = "md"
+    index = 0
+    while index < len(argv):
+        token = argv[index]
+        if token == "--format" and index + 1 < len(argv):
+            fmt = "json" if argv[index + 1] == "json" else "md"
+            index += 2
+            continue
+        if token.startswith("--format="):
+            fmt = "json" if token.split("=", 1)[1] == "json" else "md"
+        index += 1
+    return fmt
+
+
+def _peek_command(argv: Sequence[str]) -> str:
+    skip_next = False
+    for token in argv:
+        if skip_next:
+            skip_next = False
+            continue
+        if token in ("--format", "--log-level"):
+            skip_next = True
+            continue
+        if token.startswith("-"):
+            continue
+        return token if token in COMMAND_NAMES else "cli"
+    return "cli"
+
+
+def _emit_error(command: str, error: DoreaderError, fmt: str) -> int:
+    logger.debug("Error [%s] pada perintah %s: %s", error.code, command, error.message)
+    envelope = make_envelope(
+        command,
+        status="error",
+        data=None,
+        source=error.source,
+        warnings=[],
+        next=error.next,
+        error=error,
+    )
+    if fmt == "json":
+        print(render_json(envelope))
+    else:
+        sys.stdout.write(render_error_markdown(error))
+    return int(error.code)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """CLI entry point. Returns the process exit code."""
+
+    _force_utf8_stdio()
+    _configure_logging()
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    requested_format = _peek_format(raw_argv)
+    command_hint = _peek_command(raw_argv)
+    parser = build_parser()
+
+    try:
+        args = parser.parse_args(raw_argv)
+    except SystemExit as exc:  # --help / --version
+        code = exc.code if isinstance(exc.code, int) else int(ExitCode.OK)
+        return code
+    except DoreaderError as exc:
+        return _emit_error(command_hint, exc, requested_format)
+
+    command = getattr(args, "command", None)
+    if not command:
+        parser.print_help()
+        return int(ExitCode.OK)
+
+    fmt = "json" if getattr(args, "format", "md") == "json" else "md"
+    handler = _HANDLERS.get(command, _cmd_not_implemented)
+    try:
+        output = handler(args)
+    except DoreaderError as exc:
+        return _emit_error(command, exc, fmt)
+    except Exception as exc:  # noqa: BLE001 - last-resort structured error
+        logger.exception("Kesalahan tak terduga pada perintah %s", command)
+        internal = DoreaderError(
+            f"Terjadi kesalahan internal: {type(exc).__name__}: {exc}",
+            code=ExitCode.UNEXPECTED,
+            hint=(
+                "Jalankan ulang dengan DOREADER_LOG=DEBUG untuk detail, "
+                "lalu laporkan bug bila berlanjut."
+            ),
+            next=["doreader doctor"],
+        )
+        return _emit_error(command, internal, fmt)
+
+    envelope = make_envelope(
+        command,
+        status=output.status,
+        data=output.data,
+        source=output.source,
+        warnings=output.warnings,
+        next=output.next,
+        error=None,
+    )
+    if fmt == "json":
+        print(render_json(envelope))
+    else:
+        markdown = output.markdown
+        sys.stdout.write(markdown if markdown.endswith("\n") else markdown + "\n")
+    if output.status == "ok":
+        return int(ExitCode.OK)
+    return int(ExitCode.PARTIAL)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

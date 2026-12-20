@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+*.whl
+
+# Environments
+.venv/
+venv/
+env/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# doreader artefacts
+.doreader/
+tests/fixtures/samples/
+
+# Dokumen spesifikasi lokal (tidak di-publish)
+/PRD.md
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rosifirdos/doreader/schemas/envelope.schema.json",
+  "title": "doreader JSON envelope",
+  "description": "Envelope kontrak output JSON untuk semua perintah doreader (PRD Bagian 6.5). Status error mewajibkan field error dan data null.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "command",
+    "status",
+    "source",
+    "data",
+    "warnings",
+    "next"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "command": {
+      "description": "Nama subcommand, atau 'cli' untuk error tingkat root sebelum subcommand diketahui.",
+      "enum": [
+        "cli",
+        "doctor",
+        "inspect",
+        "read",
+        "text",
+        "tables",
+        "metadata",
+        "outline",
+        "images",
+        "pages",
+        "ocr",
+        "batch"
+      ]
+    },
+    "status": {
+      "enum": ["ok", "partial", "error"]
+    },
+    "source": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/source" }
+      ]
+    },
+    "data": {},
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "next": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "error": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/error" }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "error" } } },
+      "then": {
+        "properties": {
+          "error": { "$ref": "#/$defs/error" },
+          "data": { "type": "null" }
+        },
+        "required": ["error"]
+      }
+    },
+    {
+      "if": { "properties": { "status": { "enum": ["ok", "partial"] } } },
+      "then": {
+        "properties": {
+          "error": { "type": "null" }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "format", "size_bytes", "sha256"],
+      "properties": {
+        "path": { "type": ["string", "null"] },
+        "format": { "type": ["string", "null"] },
+        "size_bytes": { "type": ["integer", "null"], "minimum": 0 },
+        "sha256": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "hint", "next"],
+      "properties": {
+        "code": {
+          "type": "integer",
+          "enum": [1, 2, 3, 4, 5]
+        },
+        "message": { "type": "string", "minLength": 1 },
+        "hint": { "type": "string" },
+        "next": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "details": { "type": ["object", "null"] }
+      }
+    }
+  }
+}

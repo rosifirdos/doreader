@@ -1,0 +1,5 @@
+# Dependensi OCR opsional (PDF hasil scan / gambar DOCX)
+# Backend default: RapidOCR (pip-only, offline). Tesseract bersifat opsional dan
+# membutuhkan binary sistem `tesseract` yang terpasang terpisah.
+-r requirements.txt
+rapidocr-onnxruntime>=1.3
