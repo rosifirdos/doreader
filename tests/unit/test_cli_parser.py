@@ -122,6 +122,32 @@ def test_pages_defaults():
     assert args.dpi == 150
     assert args.pages == "3,5-7"
     assert args.out is None
+    assert args.password is None
+    custom = build_parser().parse_args(
+        ["pages", "a.pdf", "--dpi", "300", "--out", "o", "--password", "p"]
+    )
+    assert custom.dpi == 300
+    assert custom.out == "o"
+    assert custom.password == "p"
+
+
+def test_tables_and_images_accept_pages_and_password():
+    parser = build_parser()
+    tables = parser.parse_args(
+        ["tables", "a.pdf", "--pages", "1-2", "--out", "o", "--password", "p", "--format", "csv"]
+    )
+    assert tables.pages == "1-2"
+    assert tables.out == "o"
+    assert tables.password == "p"
+    assert tables.format == "csv"
+    images = parser.parse_args(
+        ["images", "a.pdf", "--pages", "2", "--out", "o", "--password", "p", "--lang", "en"]
+    )
+    assert images.pages == "2"
+    assert images.out == "o"
+    assert images.password == "p"
+    assert images.lang == "en"
+    assert images.ocr_images is False
 
 
 def test_batch_defaults_and_flags():

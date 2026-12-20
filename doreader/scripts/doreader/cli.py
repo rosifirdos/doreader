@@ -182,6 +182,9 @@ def build_parser() -> DoreaderArgumentParser:
     _add_file_argument(p_tables)
     p_tables.add_argument("--pages", metavar="RANGE", help="Rentang halaman, mis. 1,3-5,9.")
     p_tables.add_argument("--out", metavar="DIR", help="Folder output untuk CSV/JSON.")
+    p_tables.add_argument(
+        "--password", metavar="PASSWORD", help="Password untuk PDF terenkripsi."
+    )
     _add_format_option(p_tables, choices=("md", "json", "csv"))
 
     # metadata -------------------------------------------------------------
@@ -215,9 +218,13 @@ def build_parser() -> DoreaderArgumentParser:
         description="Mengekstrak gambar tertanam ke images/ beserta manifest dan anchornya.",
     )
     _add_file_argument(p_images)
+    p_images.add_argument("--pages", metavar="RANGE", help="Rentang halaman, mis. 1,3-5,9.")
     p_images.add_argument("--out", metavar="DIR", help="Folder output untuk gambar.")
     p_images.add_argument(
         "--ocr-images", action="store_true", help="Jalankan OCR pada gambar berisi teks."
+    )
+    p_images.add_argument(
+        "--password", metavar="PASSWORD", help="Password untuk PDF terenkripsi."
     )
     p_images.add_argument(
         "--lang", default="id+en", metavar="LANGS", help="Bahasa OCR (default: id+en)."
@@ -236,6 +243,9 @@ def build_parser() -> DoreaderArgumentParser:
         "--dpi", type=int, default=150, metavar="N", help="Resolusi render (default: 150)."
     )
     p_pages.add_argument("--out", metavar="DIR", help="Folder output untuk PNG.")
+    p_pages.add_argument(
+        "--password", metavar="PASSWORD", help="Password untuk PDF terenkripsi."
+    )
     _add_format_option(p_pages)
 
     # ocr ------------------------------------------------------------------
@@ -511,13 +521,70 @@ def _cmd_outline(args: argparse.Namespace) -> CommandOutput:
     return run_outline_command(detection, password=args.password)
 
 
+def _cmd_tables(args: argparse.Namespace) -> CommandOutput:
+    from .pdf.tables import run_tables_command
+
+    detection = _load_pdf_command(args, "tables")
+    return run_tables_command(
+        detection,
+        pages_spec=args.pages,
+        out_dir=args.out,
+        output_format=args.format,
+        password=args.password,
+    )
+
+
+def _cmd_pages(args: argparse.Namespace) -> CommandOutput:
+    from .pdf.pages import run_pages_command
+
+    detection = _load_pdf_command(args, "pages")
+    return run_pages_command(
+        detection,
+        pages_spec=args.pages,
+        dpi=args.dpi,
+        out_dir=args.out,
+        password=args.password,
+    )
+
+
+def _cmd_images(args: argparse.Namespace) -> CommandOutput:
+    from .pdf.images import run_images_command
+
+    detection = _load_pdf_command(args, "images")
+    return run_images_command(
+        detection,
+        pages_spec=args.pages,
+        out_dir=args.out,
+        ocr_images=args.ocr_images,
+        password=args.password,
+    )
+
+
+def _cmd_read(args: argparse.Namespace) -> CommandOutput:
+    from .pipeline.bundle import run_read_command
+
+    detection = _load_pdf_command(args, "read")
+    return run_read_command(
+        detection,
+        pages_spec=args.pages,
+        out_dir=args.out,
+        ocr_mode=args.ocr,
+        lang=args.lang,
+        tables_enabled=args.tables,
+        images_enabled=args.images,
+        max_chars=args.max_chars,
+        password=args.password,
+    )
+
+
 def _cmd_not_implemented(args: argparse.Namespace) -> CommandOutput:
     command = getattr(args, "command", "cli")
     raise CapabilityUnavailableError(
         f"Perintah '{command}' belum diimplementasikan pada milestone ini.",
         hint=(
-            "Saat ini yang aktif: 'doctor', 'inspect', 'text', 'metadata', dan 'outline' "
-            "(khusus PDF untuk tiga perintah terakhir). Lihat PRD Bagian 12 untuk jadwal epic."
+            "Saat ini yang aktif untuk PDF: 'doctor', 'inspect', 'read', 'text', 'tables', "
+            "'metadata', 'outline', 'images', dan 'pages'. 'ocr' dan 'batch' menyusul pada "
+            "epic berikutnya. Lihat PRD Bagian 12 untuk jadwal epic."
         ),
         next=["doreader doctor", "doreader --help"],
     )
@@ -526,9 +593,13 @@ def _cmd_not_implemented(args: argparse.Namespace) -> CommandOutput:
 _HANDLERS: dict[str, Callable[[argparse.Namespace], CommandOutput]] = {
     "doctor": _cmd_doctor,
     "inspect": _cmd_inspect,
+    "read": _cmd_read,
     "text": _cmd_text,
+    "tables": _cmd_tables,
     "metadata": _cmd_metadata,
     "outline": _cmd_outline,
+    "images": _cmd_images,
+    "pages": _cmd_pages,
 }
 
 

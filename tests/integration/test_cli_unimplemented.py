@@ -1,4 +1,4 @@
-"""Integration tests: registered-but-unimplemented commands fail cleanly in E1."""
+"""Integration tests: registered-but-unimplemented commands fail cleanly."""
 
 from __future__ import annotations
 
@@ -8,7 +8,18 @@ import pytest
 from conftest import run_cli
 from doreader.result import COMMAND_NAMES
 
-IMPLEMENTED = {"doctor", "inspect", "text", "metadata", "outline"}
+# E3: PDF read/tables/pages/images are implemented; only ocr (E4) and batch (E7) remain.
+IMPLEMENTED = {
+    "doctor",
+    "inspect",
+    "read",
+    "text",
+    "tables",
+    "metadata",
+    "outline",
+    "images",
+    "pages",
+}
 UNIMPLEMENTED = [name for name in COMMAND_NAMES if name not in IMPLEMENTED]
 
 
@@ -52,7 +63,7 @@ def test_unimplemented_command_does_not_touch_stdout_with_logs(
     cli, samples: Path, validate_envelope
 ):
     result = cli(
-        "read",
+        "ocr",
         str(samples / "sample.pdf"),
         "--format",
         "json",
@@ -66,11 +77,11 @@ def test_unimplemented_command_does_not_touch_stdout_with_logs(
 
 def test_unimplemented_command_still_validates_cli_arguments(cli, validate_envelope):
     # Missing required FILE -> exit 2 (usage), not exit 5.
-    result = cli("read", "--format", "json")
+    result = cli("ocr", "--format", "json")
     assert result.code == 2
     envelope = result.json()
     validate_envelope(envelope)
-    assert envelope["command"] == "read"
+    assert envelope["command"] == "ocr"
     assert envelope["error"]["code"] == 2
 
 

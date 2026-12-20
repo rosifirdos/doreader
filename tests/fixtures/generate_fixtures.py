@@ -258,6 +258,205 @@ def make_pdf_mixed(path: Path) -> Path:
     return path
 
 
+def _draw_grid_table(
+    page,
+    *,
+    origin: tuple[float, float],
+    col_widths: list[float],
+    row_heights: list[float],
+    cells: dict[tuple[int, int], str],
+    spans: dict[tuple[int, int], tuple[int, int]] | None = None,
+) -> None:
+    """Draw a ruled table with optional merged cells (rowspan, colspan)."""
+
+    spans = spans or {}
+    x0, y0 = origin
+    xs = [x0]
+    for width in col_widths:
+        xs.append(xs[-1] + width)
+    ys = [y0]
+    for height in row_heights:
+        ys.append(ys[-1] + height)
+    n_rows = len(row_heights)
+    n_cols = len(col_widths)
+
+    def merged_region(r0: int, c0: int) -> tuple[int, int]:
+        return spans.get((r0, c0), (1, 1))
+
+    # Vertical grid segments (skip interior divider inside a colspan merge).
+    for col_line in range(n_cols + 1):
+        x = xs[col_line]
+        for row in range(n_rows):
+            skip = False
+            for (r0, c0), (rowspan, colspan) in spans.items():
+                if colspan <= 1:
+                    continue
+                if r0 <= row < r0 + rowspan and c0 < col_line <= c0 + colspan - 1:
+                    skip = True
+                    break
+            if not skip:
+                page.draw_line((x, ys[row]), (x, ys[row + 1]), width=0.8)
+
+    # Horizontal grid segments (skip interior divider inside a rowspan merge).
+    for row_line in range(n_rows + 1):
+        y = ys[row_line]
+        for col in range(n_cols):
+            skip = False
+            for (r0, c0), (rowspan, colspan) in spans.items():
+                if rowspan <= 1:
+                    continue
+                if c0 <= col < c0 + colspan and r0 < row_line <= r0 + rowspan - 1:
+                    skip = True
+                    break
+            if not skip:
+                page.draw_line((xs[col], y), (xs[col + 1], y), width=0.8)
+
+    for (row, col), value in cells.items():
+        rowspan, _colspan = merged_region(row, col)
+        cell_x0 = xs[col]
+        cell_y0 = ys[row]
+        cell_y1 = ys[min(row + rowspan, n_rows)]
+        baseline = (cell_y0 + cell_y1) / 2 + 3.5
+        page.insert_text((cell_x0 + 6, baseline), value, fontsize=10)
+
+
+def make_pdf_tables(path: Path) -> Path:
+    """3-page PDF with one simple ruled table per page (golden tables fixture)."""
+
+    pymupdf = _pymupdf()
+    doc = pymupdf.open()
+    specs = [
+        (
+            "Laporan tabel sintetis halaman 1.",
+            ["Item", "Nilai"],
+            [150, 120],
+            {"Item": "Item", "Nilai": "Nilai"},
+            [
+                ["Item", "Nilai"],
+                ["Anggaran", "100"],
+                ["Realisasi", "90"],
+            ],
+        ),
+        (
+            "Laporan tabel sintetis halaman 2.",
+            ["Kode", "Nama", "Status"],
+            [80, 150, 100],
+            {},
+            [
+                ["Kode", "Nama", "Status"],
+                ["A-01", "Pembelian", "Selesai"],
+                ["A-02", "Penjualan", "Proses"],
+                ["A-03", "Gudang", "Selesai"],
+            ],
+        ),
+        (
+            "Laporan tabel sintetis halaman 3.",
+            ["Kuartal", "Pendapatan", "Beban"],
+            [90, 110, 100],
+            {},
+            [
+                ["Kuartal", "Pendapatan", "Beban"],
+                ["Q1", "1000", "800"],
+                ["Q2", "1200", "900"],
+            ],
+        ),
+    ]
+    for caption, _header, widths, _unused, rows in specs:
+        page = doc.new_page()
+        page.insert_text((72, 40), caption, fontsize=11)
+        cells = {
+            (row_index, col_index): str(value)
+            for row_index, row in enumerate(rows)
+            for col_index, value in enumerate(row)
+        }
+        _draw_grid_table(
+            page,
+            origin=(72, 60),
+            col_widths=widths,
+            row_heights=[26] * len(rows),
+            cells=cells,
+        )
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
+def make_pdf_merged_table(path: Path) -> Path:
+    """PDF table containing a colspan cell and a rowspan cell."""
+
+    pymupdf = _pymupdf()
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 40), "Tabel dengan sel gabungan sintetis.", fontsize=11)
+    spans = {
+        (0, 0): (1, 1),
+        (0, 1): (1, 2),
+        (1, 0): (2, 1),
+        (1, 1): (1, 1),
+        (1, 2): (1, 1),
+        (2, 1): (1, 1),
+        (2, 2): (1, 1),
+        (3, 0): (1, 1),
+        (3, 1): (1, 1),
+        (3, 2): (1, 1),
+    }
+    cells = {
+        (0, 0): "A",
+        (0, 1): "BC",
+        (1, 0): "X",
+        (1, 1): "1",
+        (1, 2): "2",
+        (2, 1): "3",
+        (2, 2): "4",
+        (3, 0): "P",
+        (3, 1): "Q",
+        (3, 2): "R",
+    }
+    _draw_grid_table(
+        page,
+        origin=(72, 60),
+        col_widths=[100, 100, 100],
+        row_heights=[30, 30, 30, 30],
+        cells=cells,
+        spans=spans,
+    )
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
+def make_pdf_images(path: Path) -> Path:
+    """PDF with two embedded images; the PNG also appears on page 2 (duplicate)."""
+
+    from PIL import Image, ImageDraw
+
+    pymupdf = _pymupdf()
+    png = Image.new("RGB", (120, 80), (220, 40, 40))
+    ImageDraw.Draw(png).rectangle((10, 10, 60, 40), fill=(255, 255, 255))
+    png_buffer = io.BytesIO()
+    png.save(png_buffer, format="PNG")
+    png_bytes = png_buffer.getvalue()
+
+    jpeg = Image.new("RGB", (200, 100), (30, 90, 200))
+    ImageDraw.Draw(jpeg).ellipse((20, 20, 100, 80), fill=(240, 200, 30))
+    jpeg_buffer = io.BytesIO()
+    jpeg.save(jpeg_buffer, format="JPEG", quality=85)
+    jpeg_bytes = jpeg_buffer.getvalue()
+
+    doc = pymupdf.open()
+    page1 = doc.new_page()
+    page1.insert_text((72, 50), "Halaman dengan gambar tertanam.", fontsize=11)
+    page1.insert_image(pymupdf.Rect(72, 80, 192, 160), stream=png_bytes)
+    page1.insert_image(pymupdf.Rect(72, 200, 272, 300), stream=jpeg_bytes)
+
+    page2 = doc.new_page()
+    page2.insert_text((72, 50), "Halaman kedua memakai gambar yang sama.", fontsize=11)
+    page2.insert_image(pymupdf.Rect(72, 80, 192, 160), stream=png_bytes)
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
 def make_pdf_encrypted(path: Path, *, password: str = FIXTURE_PASSWORD) -> Path:
     """Encrypted PDF (AES-256) whose user password is ``password``."""
 
@@ -363,6 +562,11 @@ def generate_all(out_dir: Path) -> Path:
     make_pdf_encrypted(out_dir / "encrypted.pdf")
     make_pdf_light_corrupt(out_dir / "light-corrupt.pdf")
     make_pdf_total_corrupt(out_dir / "corrupt.pdf")
+
+    # E3 PDF tables / pages / images fixtures
+    make_pdf_tables(out_dir / "tables.pdf")
+    make_pdf_merged_table(out_dir / "merged-table.pdf")
+    make_pdf_images(out_dir / "images.pdf")
 
     # Extension does not match real content
     make_docx(out_dir / "fake.pdf")  # DOCX bytes with a .pdf name

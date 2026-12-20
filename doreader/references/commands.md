@@ -1,9 +1,9 @@
 # Referensi perintah `doreader`
 
-> Status: **E2 (PDF core)**. Aktif untuk PDF: `doctor`, `inspect`, `text`, `metadata`, `outline`.
-> Perintah lain (dan `text`/`metadata`/`outline` untuk DOCX) mengembalikan error terstruktur
-> dengan exit code 5. Kerangka referensi ini akan dilengkapi pada epic E8.
-> Semua perintah mendukung `--format md|json` (default `md`).
+> Status: **E3 (PDF tabel & render halaman)**. Aktif untuk PDF: `doctor`, `inspect`, `read`,
+> `text`, `tables`, `metadata`, `outline`, `images`, dan `pages`. `ocr` (E4), `batch` (E7),
+> serta perintah DOCX masih mengembalikan error terstruktur exit code 5.
+> Semua perintah mendukung `--format md|json` (default `md`); `tables` juga `csv`.
 
 ## Konvensi umum
 
@@ -55,19 +55,45 @@ dari ekstensi — plus ukuran byte dan SHA-256. Untuk PDF, menambah ringkasan st
 
 ## `doreader read <file>`
 
-**Belum diimplementasikan (exit 5)** — target E3–E7. Pipeline satu perintah: inspect →
-teks/OCR otomatis → metadata → tabel → bundle.
+**Aktif di E3 untuk PDF** (DOCX → exit 5 sampai E5). Pipeline satu perintah: teks →
+metadata → tabel → (opsional) gambar → bundle di `--out DIR` (default
+`<temp>/doreader/<slug>`).
 
 | Opsi | Default | Keterangan |
 |---|---|---|
-| `--out DIR` | temp | Folder output bundle |
+| `--out DIR` | temp | Folder output bundle (langsung di `DIR`) |
 | `--pages RANGE` | semua | Rentang halaman |
-| `--ocr MODE` | `auto` | `auto` \| `force` \| `never` |
-| `--lang LANGS` | `id+en` | Bahasa OCR |
-| `--tables / --no-tables` | aktif | Ekstraksi tabel |
-| `--images` | nonaktif | Ekstrak gambar ke `images/` |
-| `--max-chars N` | 40000 | Batas isi yang dicetak |
+| `--ocr MODE` | `auto` | `auto` \| `force` \| `never` (backend OCR baru di E4; lihat catatan) |
+| `--lang LANGS` | `id+en` | Bahasa OCR (disimpan di data; dipakai E4) |
+| `--tables / --no-tables` | aktif | Ekstraksi tabel ke `tables/` |
+| `--images` | nonaktif | Ekstrak gambar ke `images/` + `images.json` |
+| `--max-chars N` | 40000 | Batas isi yang dicetak ke stdout |
 | `--password PW` | — | Password dokumen terenkripsi |
+
+Artefak yang ditulis: `content.md` (teks berurutan dengan penanda `<!-- page: N -->` …
+`<!-- /page -->`, rujukan `[Tabel N → tables/table-NNN.csv]`, dan gambar
+`![Gambar N: hal. P](images/image-NNN.ext)` bila `--images`), `meta.json`,
+`manifest.json`, `tables/tables.json` + `tables/table-NNN.csv` (bila `--tables`), dan
+`images/images.json` + gambar (bila `--images`).
+
+- Data JSON: `format`, `bundle_dir`, `out_dir`, `pages_total`, `pages`, `ocr_mode`,
+  `ocr_lang`, `tables_requested`, `images_requested`, `truncated`, `chars_total`,
+  `chars_returned`, `text`, `outputs` (`bundle`, `content`, `meta`, `manifest`,
+  `tables_json`, `tables[]` path absolut CSV, `images_json`, `images[]`, `ocr`),
+  `counts` (`pages`, `tables`, `images`), `tables` (metadata tabel), `images` (metadata
+  gambar).
+- `manifest.json`: `schema_version`, `command: "read"`, `status`, `source`, `output_dir`,
+  `outputs` (sama dengan `data.outputs`), `counts`, `warnings`, `next`.
+- Bila `--tables` aktif dan tidak ada tabel: status `ok`, `counts.tables: 0`,
+  `outputs.tables: []`, warning berisi saran `doreader pages …` + `next`.
+- Bila `--max-chars` memotong: `data.truncated: true`, `data.text` berisi penanda
+  `[... terpotong: …]` + saran `doreader text … --pages …`; `content.md` di disk selalu
+  lengkap (tidak terpotong).
+- OCR di E3: teks diambil dari lapisan teks yang ada. Halaman tanpa lapisan teks tetap
+  sukses dengan warning + saran `pages`; `--ocr force` memberi warning bahwa OCR baru
+  tersedia di E4; `--ocr never` tidak pernah memanggil OCR.
+- PDF terenkripsi, rusak total → exit 3; halaman di luar jangkauan/argumen salah → exit 2;
+  DOCX → exit 5 (E5). `--password` tidak pernah ditulis ke manifest/log.
 
 ## `doreader text <file>`
 
@@ -94,13 +120,36 @@ biasa, zero-width/soft hyphen dibuang, NFC.
 
 ## `doreader tables <file>`
 
-Ekstrak tabel ke Markdown/JSON/CSV (`--format csv` menghasilkan CSV, atau file di `--out`).
+**Aktif di E3 untuk PDF** (pdfplumber; DOCX → exit 5 sampai E5). Mengekstrak tabel per
+halaman ke CSV + `tables.json` + Markdown inline. `--out DIR` menulis artefak ke
+`DIR/tables/` (`tables.json` + `table-001.csv`, `table-002.csv`, …; default
+`<temp>/doreader/<slug>/tables/`).
 
 | Opsi | Default | Keterangan |
 |---|---|---|
-| `--pages RANGE` | semua | Rentang halaman |
-| `--out DIR` | temp | Folder output CSV/JSON |
-| `--format` | `md` | `md` \| `json` \| `csv` |
+| `--pages RANGE` | semua | Rentang halaman (urutan dipertahankan) |
+| `--out DIR` | temp | Folder output; artefak di `DIR/tables/` |
+| `--format` | `md` | `md` (ringkasan + tabel Markdown + path CSV) \| `json` (envelope berisi metadata + sel) \| `csv` (baris CSV; multi-tabel dipisah baris kosong) |
+| `--password PW` | — | Password PDF terenkripsi |
+
+- `tables.json`: `schema_version`, `format: "pdf"`, `pages_total`, `pages`, `count`,
+  `tables[]` dengan `{index (1-based), page, rows, cols, bbox: [x0,y0,x1,y1] (pt, dibulatkan
+  2 desimal), file, merged, merged_cells, path}`. `data.tables[]` di JSON menambahkan
+  `path` absolut CSV; `data.out_dir`, `data.tables_json` juga absolut.
+- **Sel gabungan/kompleks** (FR-21): pdfplumber mendeteksi rentang sel dari geometri garis.
+  Representasi konsisten di CSV, JSON, dan Markdown: teks berada di sel kiri-atas, sel yang
+  tercakup diisi string kosong sehingga jumlah kolom tidak bergeser. `merged_cells[]`
+  berisi `{row, col, rowspan, colspan, value}` dengan `row`/`col` 0-based. Bila ada sel
+  gabungan, muncul warning. Bila geometri tidak yakin (batas sel tidak sejajar grid / sel
+  kosong tak terduga), warning "struktur ditandai tidak pasti" ditambahkan; tabel tetap
+  dikeluarkan dengan grid terbaik.
+- **Tidak ada tabel** (FR-22): exit 0, status `ok`, `count: 0`, `tables: []`,
+  `tables.json` tetap ditulis, warning menyebut "tidak ada tabel" + saran perintah
+  `doreader pages "<file>" --pages … --dpi 150 --out …`; `next` berisi saran itu.
+- PDF terenkripsi (tanpa/salah password), PDF rusak total, format tak didukung → exit 3;
+  `--pages` salah/di luar jangkauan → exit 2; DOCX → exit 5 (E5). PDF rusak ringan
+  dipulihkan otomatis + warning. Artefak `table-*.csv`/`tables.json` lama di folder output
+  yang sama dihapus agar hasil deterministik.
 
 ## `doreader metadata <file>`
 
@@ -133,23 +182,49 @@ Field JSON: `format`, `pages`, `has_outline`, `count`, `outline: [{level, title,
 
 ## `doreader images <file>`
 
-Ekstrak gambar tertanam ke `images/` + `images.json` (anchor, alt text, dimensi, sha256).
+**Aktif di E3 untuk PDF** (P2; DOCX → exit 5 sampai E6). Mengekstrak gambar tertanam ke
+`DIR/images/` (`image-001.<ext>`, `image-002.<ext>`, …) + `DIR/images/images.json`
+(default `<temp>/doreader/<slug>/images/`).
 
 | Opsi | Default | Keterangan |
 |---|---|---|
-| `--out DIR` | temp | Folder output gambar |
-| `--ocr-images` | nonaktif | OCR teks pada gambar |
+| `--pages RANGE` | semua | Rentang halaman |
+| `--out DIR` | temp | Folder output; artefak di `DIR/images/` |
+| `--password PW` | — | Password PDF terenkripsi |
+| `--ocr-images` | nonaktif | OCR teks pada gambar (E3: warning backend belum tersedia E4; gambar tetap diekstrak) |
 | `--lang LANGS` | `id+en` | Bahasa OCR |
+
+- Format asli dipertahankan bila memungkinkan (`ext` dari PyMuPDF, fallback Pillow, terakhir
+  `bin`); file diberi nama deterministik dan **dedupe berdasarkan SHA-256** — gambar identik
+  hanya ditulis sekali, semua halaman asal dicatat di `pages[]`.
+- `images.json`: `schema_version`, `format: "pdf"`, `pages_total`, `pages`, `count`,
+  `images[]` dengan `{index, file, format, width, height, size_bytes, sha256, page, pages,
+  xrefs, path (absolut)}`. Data JSON memuat daftar yang sama di `data.images[]`, plus
+  `data.out_dir`, `data.images_json`, `data.count`.
+- Batas keamanan: maksimal 50 MiB per gambar dan 500 gambar unik; yang melebihi dilewati
+  dengan warning. PDF tanpa gambar → status `ok`, daftar kosong, `images.json` tetap ditulis.
+- PDF terenkripsi/rusak total/format tak didukung → exit 3; `--pages` salah → exit 2;
+  DOCX → exit 5 (E6).
 
 ## `doreader pages <file>`
 
-Render halaman PDF ke PNG agar bisa dibaca visual oleh agent.
+**Aktif di E3 untuk PDF** (DOCX → exit 5 sampai E6). Merender halaman PDF terpilih ke PNG
+agar bisa dibaca visual oleh agent. File `page-NNN.png` ditulis langsung ke `--out DIR`
+(default `<temp>/doreader/<slug>/pages/`).
 
 | Opsi | Default | Keterangan |
 |---|---|---|
-| `--pages RANGE` | — | Halaman yang dirender |
-| `--dpi N` | 150 | Resolusi render |
+| `--pages RANGE` | semua | Halaman yang dirender (urutan dipertahankan) |
+| `--dpi N` | 150 | Resolusi render (bilangan bulat 36–600) |
 | `--out DIR` | temp | Folder output PNG |
+| `--password PW` | — | Password PDF terenkripsi |
+
+- Data JSON: `format`, `pages_total`, `pages`, `dpi`, `out_dir`, `count`, `files[]`
+  dengan `{page, path (absolut), width_px, height_px, size_bytes}`. Markdown mencetak daftar
+  path + ukuran piksel.
+- PNG valid (bisa dibuka Pillow); halaman A4 595×842 pt pada 150 DPI ≈ 1240×1754 px.
+- `--dpi` di luar 36–600 / bukan angka, atau `--pages` salah → exit 2; PDF
+  terenkripsi/rusak total/format tak didukung → exit 3; DOCX → exit 5 (E6).
 
 ## `doreader ocr <file>`
 

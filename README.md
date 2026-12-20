@@ -3,11 +3,13 @@
 Agent Skill + Python CLI untuk membaca, mengekstrak, dan mengubah dokumen **PDF** dan **DOCX**
 menjadi teks, tabel, metadata, gambar, dan bundle terstruktur — tanpa menulis skrip ad-hoc.
 
-> Status: **E2 (PDF core)** — `doctor`, `inspect` (deteksi format + struktur PDF), `text`,
-> `metadata`, dan `outline` untuk PDF sudah aktif (termasuk `--pages`, `--password`,
-> auto-repair PDF rusak ringan, deteksi teks garbled, dan `--max-chars`). Perintah lain
-> (`read`, `tables`, `images`, `pages`, `ocr`, `batch`) serta `text`/`metadata`/`outline` untuk
-> DOCX masih mengembalikan error terstruktur (exit 5) sampai epic berikutnya selesai.
+> Status: **E3 (PDF tabel & render halaman)** — untuk PDF sudah aktif: `doctor`, `inspect`,
+> `read` (bundle `content.md`, `meta.json`, `tables/`, `manifest.json`, opsional `images/`),
+> `text`, `tables` (CSV + `tables.json` + Markdown, deteksi sel gabungan), `metadata`,
+> `outline`, `images` (dedupe sha256 + `images.json`), dan `pages` (render PNG `--dpi`).
+> Termasuk `--pages`, `--password`, auto-repair PDF rusak ringan, deteksi teks garbled,
+> `--max-chars`, serta fallback visual `pages`. `ocr` (E4), `batch` (E7), dan perintah DOCX
+> masih mengembalikan error terstruktur (exit 5) sampai epic berikutnya selesai.
 
 ## Quickstart
 
@@ -28,6 +30,14 @@ python doreader/scripts/doreader.py inspect laporan.pdf --format json
 python doreader/scripts/doreader.py text laporan.pdf --pages 1-3 --format json
 python doreader/scripts/doreader.py metadata laporan.pdf --format json
 python doreader/scripts/doreader.py outline laporan.pdf
+
+# 6. Pipeline lengkap (bundle content.md + meta.json + tables/ + manifest.json)
+python doreader/scripts/doreader.py read laporan.pdf --out laporan-out --format json
+
+# 7. Tabel (CSV + tables.json), gambar, dan render halaman PNG
+python doreader/scripts/doreader.py tables laporan.pdf --out laporan-out --format json
+python doreader/scripts/doreader.py images laporan.pdf --out laporan-out --format json
+python doreader/scripts/doreader.py pages laporan.pdf --pages 3 --dpi 150 --out laporan-out/pages
 ```
 
 Atau pasang sebagai paket Python agar tersedia perintah `doreader`:

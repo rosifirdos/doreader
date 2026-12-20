@@ -211,21 +211,170 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 - Tanpa bookmark: `has_outline: false`, `count: 0`, `outline: []`, status `ok`, `next` berisi
   saran `doreader text "…" --format md`.
 
-## Struktur bundle (target E2–E7)
+## Payload `tables` (PDF, E3)
+
+```json
+{
+  "format": "pdf",
+  "pages_total": 3,
+  "pages": [1, 2, 3],
+  "count": 3,
+  "out_dir": "D:\\out\\laporan\\tables",
+  "tables_json": "D:\\out\\laporan\\tables\\tables.json",
+  "tables": [
+    {
+      "index": 1,
+      "page": 1,
+      "rows": 3,
+      "cols": 2,
+      "bbox": [72.0, 60.0, 342.0, 138.0],
+      "file": "table-001.csv",
+      "merged": false,
+      "merged_cells": [],
+      "path": "D:\\out\\laporan\\tables\\table-001.csv"
+    }
+  ]
+}
+```
+
+- `bbox` dalam point PDF `[x0, y0, x1, y1]` (dibulatkan 2 desimal); `index` 1-based;
+  `rows`/`cols` adalah ukuran grid logis.
+- `--out DIR` menulis ke `DIR/tables/` (`tables.json` + `table-NNN.csv`). `tables.json`
+  memuat objek yang sama dengan `data.tables[]` (termasuk `path` absolut).
+- **Sel gabungan**: `merged: true` dan `merged_cells: [{row, col, rowspan, colspan, value}]`
+  (0-based). Teks ada di sel kiri-atas; sel yang tercakup berisi string kosong di CSV/JSON
+  sehingga kolom tidak bergeser. Selalu ada warning bila sel gabungan/struktur tidak pasti.
+- Tanpa tabel: `status: "ok"`, `count: 0`, `tables: []`, warning berisi saran `pages`, dan
+  `next` berisi perintah `doreader pages …`.
+- Format `md`: ringkasan + tabel Markdown inline + path CSV. Format `csv`: baris CSV tabel
+  (multi-tabel dipisah baris kosong). Format `json`: envelope di atas.
+
+## Payload `pages` (PDF, E3)
+
+```json
+{
+  "format": "pdf",
+  "pages_total": 3,
+  "pages": [3],
+  "dpi": 150,
+  "out_dir": "D:\\out\\laporan\\pages",
+  "count": 1,
+  "files": [
+    {
+      "page": 3,
+      "path": "D:\\out\\laporan\\pages\\page-003.png",
+      "width_px": 1240,
+      "height_px": 1754,
+      "size_bytes": 24603
+    }
+  ]
+}
+```
+
+- PNG ditulis langsung ke `--out DIR` (default `<temp>/doreader/<slug>/pages/`), nama
+  `page-NNN.png`; `--dpi` default 150, rentang valid 36–600.
+- Semua `path` absolut; file PNG valid dan dapat dibuka Pillow.
+
+## Payload `images` (PDF, E3)
+
+```json
+{
+  "format": "pdf",
+  "pages_total": 2,
+  "pages": [1, 2],
+  "count": 2,
+  "out_dir": "D:\\out\\laporan\\images",
+  "images_json": "D:\\out\\laporan\\images\\images.json",
+  "images": [
+    {
+      "index": 1,
+      "file": "image-001.png",
+      "format": "png",
+      "width": 120,
+      "height": 80,
+      "size_bytes": 289,
+      "sha256": "ec4cc277…",
+      "page": 1,
+      "pages": [1, 2],
+      "xrefs": [7],
+      "path": "D:\\out\\laporan\\images\\image-001.png"
+    }
+  ]
+}
+```
+
+- `--out DIR` menulis ke `DIR/images/` (`image-NNN.<ext>` + `images.json`, default
+  `<temp>/doreader/<slug>/images/`). `images.json` memuat daftar yang sama dengan
+  `data.images[]`.
+- Dedupe SHA-256: gambar identik hanya ditulis sekali; `pages[]` mencatat semua halaman
+  asal, `page` adalah halaman pertama. Format asli dipertahankan bila memungkinkan.
+- Batas: 50 MiB per gambar, 500 gambar unik (kelebihan dilewati + warning).
+  `--ocr-images` di E3 memberi warning bahwa backend OCR hadir di E4.
+
+## Payload `read` (PDF, E3)
+
+```json
+{
+  "format": "pdf",
+  "bundle_dir": "D:\\out\\laporan",
+  "out_dir": "D:\\out\\laporan",
+  "pages_total": 3,
+  "pages": [1, 2, 3],
+  "ocr_mode": "auto",
+  "ocr_lang": "id+en",
+  "tables_requested": true,
+  "images_requested": false,
+  "truncated": false,
+  "chars_total": 475,
+  "chars_returned": 475,
+  "text": "<!-- page: 1 -->\n…\n[Tabel 1 → tables/table-001.csv]\n<!-- /page -->\n…",
+  "outputs": {
+    "bundle": "D:\\out\\laporan",
+    "content": "D:\\out\\laporan\\content.md",
+    "meta": "D:\\out\\laporan\\meta.json",
+    "manifest": "D:\\out\\laporan\\manifest.json",
+    "tables_json": "D:\\out\\laporan\\tables\\tables.json",
+    "tables": ["D:\\out\\laporan\\tables\\table-001.csv"],
+    "images_json": null,
+    "images": [],
+    "ocr": null
+  },
+  "counts": { "pages": 3, "tables": 1, "images": 0 },
+  "tables": [{ "index": 1, "page": 1, "file": "table-001.csv", "…": "…" }],
+  "images": []
+}
+```
+
+- `read --out DIR` menulis bundle langsung ke `DIR` (default `<temp>/doreader/<slug>`).
+  `content.md` selalu lengkap; `data.text` dibatasi `--max-chars` (default 40000) dengan
+  penanda `[... terpotong: …]` + saran `doreader text … --pages …` bila terpotong
+  (`truncated: true`, `chars_returned == --max-chars`).
+- `outputs.tables[]` berisi path absolut CSV; `content.md` memuat rujukan relatif
+  `[Tabel N → tables/table-NNN.csv]` dan (bila `--images`) `![Gambar N: hal. P](images/image-NNN.ext)`.
+- `manifest.json`: `schema_version`, `command: "read"`, `status`, `source`, `output_dir`,
+  `outputs` (identik dengan `data.outputs`), `counts`, `warnings`, `next`.
+- `--no-tables`: `tables_requested: false`, `outputs.tables: []`, `outputs.tables_json: null`,
+  folder `tables/` tidak dibuat. Tanpa tabel terdeteksi: `status: "ok"`, `counts.tables: 0`,
+  warning berisi saran `doreader pages …` + `next`.
+- OCR di E3: halaman tanpa lapisan teks tetap sukses dengan warning + saran `pages`;
+  `--ocr force` memberi warning backend OCR baru di E4; `--ocr never` tidak memanggil OCR.
+  `outputs.ocr` bernilai `null` sampai E4.
+
+## Struktur bundle (E3: `read` PDF)
 
 ```
-<out>/<slug>/
+<out>/
 ├── manifest.json
 ├── meta.json
 ├── content.md
 ├── tables/tables.json, table-001.csv, …
-├── images/images.json, image-001.png, …
-├── pages/page-003.png        (hanya bila render diminta)
-└── ocr.json                  (hanya bila OCR dijalankan)
+├── images/images.json, image-001.png, …   (hanya bila --images)
+└── pages/page-003.png                     (hanya bila render diminta)
 ```
 
 Penanda di `content.md`: `<!-- page: N -->` … `<!-- /page -->` (PDF), `<!-- section: N -->`,
-`<!-- header: default -->`, `<!-- footer: default -->` (DOCX), rujukan `[Tabel 1 → tables/table-001.csv]`,
-`![Gambar 1: alt](images/image-001.png)`, `Footnote [^1]`, `Komentar (Nama, tanggal): ...`.
+`<!-- header: default -->`, `<!-- footer: default -->` (DOCX, E5+), rujukan
+`[Tabel 1 → tables/table-001.csv]`, `![Gambar 1: hal. 1](images/image-001.png)`,
+`Footnote [^1]`, `Komentar (Nama, tanggal): ...` (DOCX, E6).
 
 Field non-deterministik (`generated_at`, `duration_ms`) dikecualikan dari pengujian golden.

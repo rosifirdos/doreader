@@ -4,8 +4,12 @@
 |---|---|---|
 | `doreader: command not found` | Paket belum dipasang | Jalankan `python "<skill-dir>/scripts/doreader.py" …` atau `pip install -e .` |
 | Exit 5: dependensi inti hilang | `pip install -r requirements.txt` belum dijalankan | Jalankan perintah dari `error.hint`; cek `doreader doctor` |
-| Exit 5: `Perintah '…' belum diimplementasikan` | Perintah baru terdaftar (status E1) | Gunakan `doctor`/`inspect`; perintah ekstraksi hadir di epic berikutnya |
+| Exit 5: `Perintah '…' belum diimplementasikan` | `ocr` (E4), `batch` (E7), atau perintah DOCX (E5/E6) | Untuk PDF gunakan `read`/`text`/`tables`/`metadata`/`outline`/`images`/`pages`; perintah DOCX hadir di epic berikutnya |
 | Exit 5: backend OCR belum terpasang | `rapidocr-onnxruntime` tidak terpasang | `pip install -r requirements-ocr.txt`, atau fallback `doreader pages` |
+| Exit 2: `--dpi harus berupa bilangan bulat antara 36 dan 600` | Nilai `--dpi` di luar rentang/bukan angka | Pakai mis. `--dpi 150` (default) atau `--dpi 300` |
+| `tables`: "Tidak ada tabel yang terdeteksi" | Tabel tanpa garis / hasil scan / layout kompleks | Ikuti saran di `next`: `doreader pages "<file>" --pages … --dpi 150`, lalu baca PNG secara visual |
+| `tables`/`read`: warning "sel gabungan" / "struktur ditandai tidak pasti" | Sel merged atau geometri garis tidak konsisten | Baca `tables.json` → `merged_cells` (0-based `row/col/rowspan/colspan/value`); sel kiri-atas berisi teks, sel tercakup kosong; verifikasi visual dengan `pages` bila ragu |
+| `read` tanpa tabel: warning + `next` `doreader pages` | Dokumen tidak punya tabel terdeteksi | Normal (status `ok`, `counts.tables: 0`); jalankan saran `pages` bila perlu pemeriksaan visual |
 | Exit 3: format tidak didukung | Bukan PDF/DOCX (mis. `.doc`, `.xlsx`, `.pptx`, teks) | Konversi ke PDF/DOCX; `.doc` → simpan ulang sebagai `.docx` |
 | Exit 3: file kosong / ZIP rusak | Unduhan gagal atau file terpotong | Minta salinan utuh |
 | Exit 3: dokumen terenkripsi | Perlu password / Office terenkripsi | Berikan `--password` untuk PDF; simpan ulang DOCX tanpa enkripsi |

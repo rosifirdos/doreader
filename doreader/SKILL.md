@@ -3,7 +3,7 @@ name: doreader
 description: "Use whenever the user asks to read, summarize, search, quote, compare, or extract content from PDF or Word (.docx) files — even when they never mention this skill, just attach a file, or point to a folder of documents. Handles PDFs with hard-to-extract text, multi-column layouts, garbled or missing text layers, scanned pages needing OCR, tables, metadata, outlines, specific page ranges, and images; DOCX text, headings, lists, tables, headers/footers, footnotes, comments, metadata, and images. Also for batch or repeatable processing of many documents into structured Markdown/JSON/CSV instead of writing ad-hoc scripts. Indonesian triggers: baca, ringkas, cari, ambil tabel, ekstrak isi, metadata, scan, lampiran, laporan, proposal, invoice, Word, banyak file, dokumen. Not for creating, editing, or converting documents, or for .xlsx/.pptx files."
 license: MIT
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
   cli: doreader
 ---
 
@@ -40,12 +40,15 @@ tidak menyebut `doreader` dan walaupun alat baca bawaan tersedia.
 | OCR halaman scan | `ocr` |
 | Banyak file → bundle + `manifest.json` | `batch` |
 
-> **Status implementasi (v0.2, E2):** aktif untuk PDF: `doctor`, `inspect` (format + struktur
-> PDF: halaman, text layer, enkripsi, outline, metadata, rekomendasi), `text` (penanda halaman,
-> multi-kolom, `--pages`, `--mode`, `--max-chars`, Unicode/ligatur), `metadata`, dan `outline`.
-> Perintah lain (`read`, `tables`, `images`, `pages`, `ocr`, `batch`) serta `text`/`metadata`/
-> `outline` untuk DOCX sudah terdaftar tetapi mengembalikan error terstruktur dengan exit code 5
-> (kapabilitas belum tersedia). Sampaikan hal ini apa adanya ke pengguna; jangan mengarang hasil.
+> **Status implementasi (v0.3, E3):** aktif untuk PDF: `doctor`, `inspect` (format + struktur
+> PDF: halaman, text layer, enkripsi, outline, metadata, rekomendasi), `read` (bundle
+> `content.md`, `meta.json`, `tables/`, `manifest.json`, opsional `images/`), `text` (penanda
+> halaman, multi-kolom, `--pages`, `--mode`, `--max-chars`, Unicode/ligatur), `tables` (CSV +
+> `tables.json` + Markdown, deteksi sel gabungan), `metadata`, `outline`, `images` (dedupe
+> sha256 + `images.json`), dan `pages` (render PNG). `ocr` (E4), `batch` (E7), serta perintah
+> DOCX (`inspect` struktur, `read`, `text`, `tables`, `metadata`, `outline`, `images`, `pages`)
+> masih mengembalikan error terstruktur exit code 5. Sampaikan hal ini apa adanya ke pengguna;
+> jangan mengarang hasil.
 
 ## Prasyarat & `doctor`
 
@@ -71,15 +74,18 @@ doreader <command> [opsi] <file> --format json
 2. **`doreader inspect <file>`** → ketahui format nyata, ukuran, SHA-256; untuk PDF juga jumlah
    halaman, status text layer (`full`/`partial`/`none`), halaman tanpa teks, enkripsi, outline,
    ringkasan metadata, dan `recommended`. PDF terenkripsi: ulangi dengan `--password`.
-3. **Dokumen kecil–sedang, ingin isi lengkap:** (target) `doreader read <file> --out <dir>` → baca
-   `content.md` yang dicetak; ikuti rujukan tabel/gambar bila perlu. Di E2 `read` masih exit 5 —
-   pakai `doreader metadata` dan `doreader text <file> [--pages …]` untuk mengambil isi.
+3. **Dokumen kecil–sedang, ingin isi lengkap (PDF):** `doreader read <file> --out <dir>` → baca
+   `content.md` yang dicetak; ikuti rujukan `[Tabel N → tables/table-NNN.csv]` dan gambar di
+   `manifest.json`/`images.json`. Tabel diekstrak default (`--no-tables` untuk melewati).
 4. **Dokumen besar / hanya butuh bagian tertentu:** `doreader outline <file>` lalu
    `doreader text <file> --pages A-B` (urutan dipertahankan; `--mode plain|blocks|layout`).
-5. **Butuh data tabel:** `doreader tables <file> --format csv --out <dir>` lalu baca CSV.
-6. **Text layer tidak ada / sebagian (scan):** `doreader read <file> --ocr auto` atau
-   `doreader ocr <file>`. Bila backend OCR tidak tersedia (exit 5) → laporkan perintah instalasi,
-   atau fallback `doreader pages <file> --pages …` lalu baca PNG secara visual.
+5. **Butuh data tabel:** `doreader tables <file> --format csv --out <dir>` lalu baca CSV di
+   `<dir>/tables/` (atau `--format json` untuk metadata+sel). Sel gabungan diberi warning dan
+   dicatat di `tables.json` (`merged_cells`); sel kiri-atas berisi teks, sel tercakup kosong.
+6. **Text layer tidak ada / sebagian (scan):** `doreader read <file> --ocr auto` (E3: tanpa
+   backend OCR hanya warning + fallback). `doreader ocr <file>` baru tersedia di E4 (exit 5);
+   untuk sekarang pakai fallback `doreader pages <file> --pages … --dpi 150` lalu baca PNG
+   secara visual. Bila `read --tables` tidak menemukan tabel, ikuti saran `pages` yang sama.
 7. **Layout ekstrem (tabel tanpa garis, multi-kolom rumit):**
    `doreader pages <file> --pages N --dpi 150` → baca gambar halaman dengan kemampuan vision.
 8. **Banyak file:** `doreader batch <inputs> --out <dir> --tasks text,tables,metadata --format json`
@@ -99,11 +105,15 @@ JSON selalu absolut. `--out` default ke folder temp sistem `<temp>/doreader/<slu
 | `inspect <path...>` | `--format json`, `--password` (PDF terenkripsi) |
 | `read <file>` | `--out DIR`, `--pages 1,3-5`, `--ocr auto\|force\|never`, `--lang id+en`, `--tables/--no-tables`, `--images`, `--max-chars N`, `--password` |
 | `text <file>` | `--pages`, `--mode plain\|blocks\|layout`, `--max-chars`, `--password` (PDF) |
-| `tables <file>` | `--pages`, `--out`, `--format md\|json\|csv` |
+| `tables <file>` | `--pages`, `--out`, `--format md\|json\|csv`, `--password` (PDF) |
 | `metadata <file>` | `--format md\|json`, `--password` (PDF) |
 | `outline <file>` | `--format md\|json`, `--password` (PDF) |
-| `images <file>` | `--out`, `--ocr-images`, `--lang` |
-| `pages <file>` | `--pages 3,5-7`, `--dpi 150`, `--out` |
+| `images <file>` | `--pages`, `--out`, `--password`, `--ocr-images`, `--lang` |
+| `pages <file>` | `--pages 3,5-7`, `--dpi 150`, `--out`, `--password` |
+
+Arti `--out`: `read --out DIR` → bundle langsung di `DIR`; `tables --out DIR` → `DIR/tables/`
+(`table-NNN.csv` + `tables.json`); `images --out DIR` → `DIR/images/` (`image-NNN.<ext>` +
+`images.json`); `pages --out DIR` → `page-NNN.png` langsung di `DIR`.
 | `ocr <file>` | `--pages`, `--lang id+en`, `--out`, `--force` |
 | `batch <input...>` | `--out`, `--tasks`, `--jobs N`, `--resume`, `--recursive`, `--continue-on-error` |
 

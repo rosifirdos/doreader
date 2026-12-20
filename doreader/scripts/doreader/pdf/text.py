@@ -359,13 +359,14 @@ def extract_pdf_text(
     pages_spec: str | None,
     mode: str,
     password: str | None,
+    command: str = "text",
 ) -> PdfTextExtraction:
     """Open a PDF, validate pages and extract text (used by other pipelines too)."""
 
     require_pymupdf()
-    opened = open_pdf(detection, command="text", password=password)
+    opened = open_pdf(detection, command=command, password=password)
     try:
-        ensure_pdf_document(opened, command="text")
+        ensure_pdf_document(opened, command=command)
         try:
             page_count = int(opened.doc.page_count)
         except Exception:  # noqa: BLE001
@@ -374,7 +375,7 @@ def extract_pdf_text(
             selected = parse_page_spec(pages_spec, page_count)
         except UsageError as exc:
             if not exc.next and page_count:
-                exc.next = [f'doreader text "{detection.path}" --pages 1-{page_count}']
+                exc.next = [f'doreader {command} "{detection.path}" --pages 1-{page_count}']
             raise
         return extract_from_open_pdf(opened, selected_pages=selected, mode=mode)
     finally:
@@ -386,7 +387,7 @@ def extract_pdf_text(
 # ---------------------------------------------------------------------------
 
 
-def _truncation_plan(
+def truncation_plan(
     full_text: str,
     *,
     max_chars: int,
@@ -426,6 +427,10 @@ def _truncation_plan(
         "besar untuk membaca sisa halaman."
     )
     return hint, [continuation]
+
+
+# Backwards-compatible private alias used by unit tests from E2.
+_truncation_plan = truncation_plan
 
 
 def run_text_command(
@@ -475,7 +480,7 @@ def run_text_command(
     hint = ""
     truncated = len(full_text) > max_chars
     if truncated:
-        hint, next_steps = _truncation_plan(
+        hint, next_steps = truncation_plan(
             full_text,
             max_chars=max_chars,
             path=str(detection.path),
