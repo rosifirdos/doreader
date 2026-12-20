@@ -48,7 +48,7 @@ def test_command_names_cover_prd_cli():
         "batch",
     )
     assert SCHEMA_VERSION == "1.0"
-    assert __version__ == "0.1.0"
+    assert __version__ == "0.2.0"
 
 
 def test_doreader_error_fields_and_serialisation():

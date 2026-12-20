@@ -8,7 +8,8 @@ import pytest
 from conftest import run_cli
 from doreader.result import COMMAND_NAMES
 
-UNIMPLEMENTED = [name for name in COMMAND_NAMES if name not in {"doctor", "inspect"}]
+IMPLEMENTED = {"doctor", "inspect", "text", "metadata", "outline"}
+UNIMPLEMENTED = [name for name in COMMAND_NAMES if name not in IMPLEMENTED]
 
 
 @pytest.mark.parametrize("command", UNIMPLEMENTED)

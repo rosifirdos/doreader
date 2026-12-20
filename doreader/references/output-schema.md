@@ -79,9 +79,9 @@ terenkripsi, 4 batch sebagian, 5 dependensi/kapabilitas tidak tersedia.
 `doctor` tetap mengembalikan `status: "ok"` dan exit 0 walau ada pustaka/OCR yang belum
 terpasang; kekurangan dilaporkan lewat `warnings` dan `next`.
 
-## Payload `inspect` (E1: deteksi format)
+## Payload `inspect`
 
-Satu path:
+Satu path PDF (field deteksi E1 + struktur PDF E2):
 
 ```json
 {
@@ -92,13 +92,124 @@ Satu path:
   "size_bytes": 2150044,
   "sha256": "9f2c…",
   "extension": ".pdf",
-  "extension_ok": true
+  "extension_ok": true,
+  "pages": 12,
+  "encrypted": false,
+  "locked": false,
+  "repaired": false,
+  "pdf_version": "1.7",
+  "text_layer": "partial",
+  "text_layer_pages": [
+    { "page": 1, "text_layer": "full", "chars": 1520 },
+    { "page": 2, "text_layer": "partial", "chars": 12 },
+    { "page": 3, "text_layer": "none", "chars": 0 }
+  ],
+  "pages_without_text": [3, 4, 7],
+  "pages_partial_text": [2],
+  "has_outline": false,
+  "outline_count": 0,
+  "garbled": false,
+  "metadata": {
+    "title": "Laporan Tahunan",
+    "author": "Tim Riset",
+    "subject": null,
+    "keywords": null,
+    "creator": null,
+    "producer": null,
+    "created": "2026-01-15T10:30:00+07:00",
+    "modified": null
+  },
+  "recommended": "ocr"
 }
 ```
 
-Beberapa path: `{ "files": [ ... ], "total": 3, "supported": 2, "failed": 1 }` dengan status
-`partial` dan exit 4 bila ada kegagalan. E2/E5 akan menambah `pages`, `encrypted`,
-`text_layer`, `pages_without_text`, `has_outline`, `metadata`, `recommended`.
+- `recommended`: `read` (teks normal), `ocr` (ada halaman tanpa/sebagian teks atau teks
+  garbled), `password` (PDF terkunci; `text_layer` dan `has_outline` bernilai `null`).
+- `next` berisi perintah sesuai rekomendasi; untuk `ocr`:
+  `doreader read "<path>" --out <default-out> --ocr auto --lang id+en`.
+- DOCX: hanya field deteksi E1 (struktur DOCX di E5).
+- Beberapa path: `{ "files": [ ... ], "total": 3, "supported": 2, "failed": 1 }` dengan status
+  `partial` dan exit 4 bila ada kegagalan; item PDF yang gagal memuat `error`.
+
+## Payload `text` (PDF, E2)
+
+```json
+{
+  "format": "pdf",
+  "mode": "layout",
+  "pages_total": 20,
+  "pages": [2, 5, 6],
+  "truncated": false,
+  "chars_total": 12345,
+  "chars_returned": 12345,
+  "text": "<!-- page: 2 -->\n…\n<!-- /page -->\n\n<!-- page: 5 -->\n…"
+}
+```
+
+- Mode: `plain` | `blocks` | `layout` (default). `text` selalu memuat penanda
+  `<!-- page: N -->` … `<!-- /page -->` untuk setiap halaman terpilih (halaman kosong tetap
+  ditandai).
+- Bila `truncated: true`, `chars_returned` = `--max-chars` dan `text` diakhiri penanda
+  `[... terpotong: menampilkan K dari T karakter. …]` yang memuat perintah lanjutan `--pages`.
+
+## Payload `metadata` (PDF, E2)
+
+```json
+{
+  "format": "pdf",
+  "pdf_version": "1.7",
+  "pages": 4,
+  "encrypted": false,
+  "title": "Laporan Tahunan 2026",
+  "author": "Tim Riset",
+  "subject": "Ringkasan Keuangan",
+  "keywords": "laporan, keuangan, 2026",
+  "creator": "doreader-fixture",
+  "producer": "PyMuPDF",
+  "creation_date": "D:20260115103000+07'00'",
+  "mod_date": "D:20260220120000Z",
+  "created": "2026-01-15T10:30:00+07:00",
+  "modified": "2026-02-20T12:00:00+00:00",
+  "trapped": null,
+  "page_size": {
+    "width_pt": 595.0, "height_pt": 842.0,
+    "width_mm": 209.9, "height_mm": 297.0,
+    "label": "A4", "orientation": "portrait"
+  },
+  "page_sizes": [
+    {
+      "width_pt": 595.0, "height_pt": 842.0,
+      "width_mm": 209.9, "height_mm": 297.0,
+      "label": "A4", "orientation": "portrait", "count": 4
+    }
+  ],
+  "xmp": "<x:xmpmeta …>",
+  "xmp_fields": { "title": "…", "author": "…", "creator_tool": "…" }
+}
+```
+
+- Field yang tidak ada bernilai `null`; `xmp` `null` bila dokumen tidak punya XMP.
+- `title`/`author`/`subject`/`keywords` memakai Info dict, fallback ke `xmp_fields`.
+
+## Payload `outline` (PDF, E2)
+
+```json
+{
+  "format": "pdf",
+  "pages": 4,
+  "has_outline": true,
+  "count": 5,
+  "outline": [
+    { "level": 1, "title": "Bab 1 Pendahuluan", "page": 1 },
+    { "level": 2, "title": "1.1 Latar Belakang", "page": 1 },
+    { "level": 1, "title": "Bab 2 Metode", "page": 2 }
+  ]
+}
+```
+
+- `page` `null` bila target bookmark di luar jangkauan halaman.
+- Tanpa bookmark: `has_outline: false`, `count: 0`, `outline: []`, status `ok`, `next` berisi
+  saran `doreader text "…" --format md`.
 
 ## Struktur bundle (target E2–E7)
 

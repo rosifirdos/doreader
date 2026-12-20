@@ -19,7 +19,6 @@ from .detect import (
     detect_file,
     unsupported_error,
 )
-from .doctor import collect_doctor
 from .result import (
     COMMAND_NAMES,
     CapabilityUnavailableError,
@@ -31,6 +30,7 @@ from .result import (
     render_error_markdown,
     render_json,
 )
+from .util.pages import format_page_list
 from .util.paths import resolve_input
 from .util.text import DEFAULT_MAX_CHARS
 
@@ -97,13 +97,17 @@ def build_parser() -> DoreaderArgumentParser:
     # inspect --------------------------------------------------------------
     p_inspect = subparsers.add_parser(
         "inspect",
-        help="Deteksi format nyata, ukuran, dan SHA-256 file (tahap E1: deteksi format).",
+        help="Deteksi format nyata, struktur dokumen, text layer, dan rekomendasi.",
         description=(
-            "Mendeteksi format file dari isi (bukan ekstensi). "
-            "Inspeksi struktur mendalam (halaman, text layer, section) ditambahkan di E2/E5."
+            "Mendeteksi format file dari isi (bukan ekstensi). Untuk PDF: jumlah halaman, "
+            "status enkripsi, text layer per halaman, outline, ringkasan metadata, dan "
+            "rekomendasi perintah berikutnya."
         ),
     )
     p_inspect.add_argument("paths", nargs="+", metavar="PATH", help="Satu atau lebih file.")
+    p_inspect.add_argument(
+        "--password", metavar="PASSWORD", help="Password untuk PDF terenkripsi."
+    )
     _add_format_option(p_inspect)
 
     # read -----------------------------------------------------------------
@@ -187,6 +191,9 @@ def build_parser() -> DoreaderArgumentParser:
         description="Menampilkan metadata PDF atau DOCX dalam format md/json.",
     )
     _add_file_argument(p_metadata)
+    p_metadata.add_argument(
+        "--password", metavar="PASSWORD", help="Password untuk PDF terenkripsi."
+    )
     _add_format_option(p_metadata)
 
     # outline --------------------------------------------------------------
@@ -196,6 +203,9 @@ def build_parser() -> DoreaderArgumentParser:
         description="Menampilkan daftar isi PDF atau struktur heading DOCX.",
     )
     _add_file_argument(p_outline)
+    p_outline.add_argument(
+        "--password", metavar="PASSWORD", help="Password untuk PDF terenkripsi."
+    )
     _add_format_option(p_outline)
 
     # images ---------------------------------------------------------------
@@ -284,6 +294,8 @@ def build_parser() -> DoreaderArgumentParser:
 
 
 def _cmd_doctor(args: argparse.Namespace) -> CommandOutput:
+    from .doctor import collect_doctor
+
     return collect_doctor()
 
 
@@ -314,6 +326,8 @@ def _render_inspect_markdown(
         lines.append(f"  Ukuran   : {item.get('size_bytes', 0)} byte")
         lines.append(f"  SHA-256  : {item.get('sha256', '-')}")
         lines.append(f"  Ekstensi : {item.get('extension') or '(tanpa ekstensi)'} ({ext_state})")
+        if fmt == "pdf" and "pages" in item:
+            lines.extend(_render_pdf_inspect_lines(item))
         if "error" in item:
             lines.append(f"  Status   : GAGAL - {item['error'].get('message', '')}")
     if warnings:
@@ -322,30 +336,73 @@ def _render_inspect_markdown(
     return "\n".join(lines) + "\n"
 
 
-def _inspect_single(raw: str) -> CommandOutput:
+def _render_pdf_inspect_lines(item: dict[str, Any]) -> list[str]:
+    lines = [f"  Halaman  : {item.get('pages')}"]
+    if item.get("pdf_version"):
+        lines.append(f"  Versi PDF: {item['pdf_version']}")
+    encrypted = item.get("encrypted")
+    lock_note = " (terkunci, butuh --password)" if item.get("locked") else ""
+    lines.append(f"  Enkripsi : {'ya' + lock_note if encrypted else 'tidak'}")
+    if item.get("repaired"):
+        lines.append("  Perbaikan: PDF rusak ringan dipulihkan otomatis")
+    if item.get("text_layer") is not None:
+        lines.append(f"  Text layer: {item['text_layer']}")
+    if item.get("pages_without_text"):
+        lines.append(f"  Tanpa teks: {format_page_list(item['pages_without_text'])}")
+    if item.get("pages_partial_text"):
+        lines.append(f"  Teks sebagian: {format_page_list(item['pages_partial_text'])}")
+    has_outline = item.get("has_outline")
+    if has_outline is not None:
+        if has_outline:
+            lines.append(f"  Outline  : ada ({item.get('outline_count', 0)} bookmark)")
+        else:
+            lines.append("  Outline  : tidak ada")
+    metadata = item.get("metadata") or {}
+    if metadata.get("title"):
+        lines.append(f"  Judul    : {metadata['title']}")
+    if metadata.get("author"):
+        lines.append(f"  Penulis  : {metadata['author']}")
+    if item.get("garbled"):
+        lines.append("  Garbled  : terdeteksi kemungkinan teks rusak")
+    if item.get("recommended"):
+        lines.append(f"  Rekomendasi: {item['recommended']}")
+    return lines
+
+
+def _inspect_single(raw: str, password: str | None = None) -> CommandOutput:
     detection = detect_file(raw)
     if not detection.supported:
         raise unsupported_error(detection)
     item = detection.to_dict()
     warnings: list[str] = []
+    next_steps: list[str] = []
     if not detection.extension_ok:
         warnings.append(
             f"Ekstensi file '{detection.extension}' tidak sesuai dengan format sebenarnya "
             f"({detection.format})."
         )
+    if detection.format == "pdf":
+        from .pdf.inspect import inspect_pdf
+
+        inspection = inspect_pdf(detection, password=password)
+        item.update(inspection.fields)
+        warnings.extend(inspection.warnings)
+        next_steps = list(inspection.next)
     markdown = _render_inspect_markdown([item], warnings)
     return CommandOutput(
         data=item,
         markdown=markdown,
         source=detection.to_source(),
         warnings=warnings,
+        next=next_steps,
     )
 
 
-def _inspect_many(raw_paths: list[str]) -> CommandOutput:
+def _inspect_many(raw_paths: list[str], password: str | None = None) -> CommandOutput:
     items: list[dict[str, Any]] = []
     failures: list[DoreaderError] = []
     warnings: list[str] = []
+    next_steps: list[str] = []
     for raw in raw_paths:
         try:
             detection = detect_file(raw)
@@ -360,12 +417,26 @@ def _inspect_many(raw_paths: list[str]) -> CommandOutput:
             entry["error"] = error.to_dict()
             items.append(entry)
             continue
-        items.append(detection.to_dict())
+        entry = detection.to_dict()
         if not detection.extension_ok:
             warnings.append(
                 f"{detection.path.name}: ekstensi '{detection.extension}' tidak sesuai dengan "
                 f"format sebenarnya ({detection.format})."
             )
+        if detection.format == "pdf":
+            from .pdf.inspect import inspect_pdf
+
+            try:
+                inspection = inspect_pdf(detection, password=password)
+            except DoreaderError as exc:
+                failures.append(exc)
+                entry["error"] = exc.to_dict()
+                items.append(entry)
+                continue
+            entry.update(inspection.fields)
+            warnings.extend(f"{detection.path.name}: {w}" for w in inspection.warnings)
+            next_steps.extend(inspection.next)
+        items.append(entry)
     if len(failures) == len(raw_paths):
         # Prioritaskan error format (kode 3) agar exit code deterministik.
         non_usage = [err for err in failures if err.code != int(ExitCode.USAGE)]
@@ -378,7 +449,8 @@ def _inspect_many(raw_paths: list[str]) -> CommandOutput:
         "failed": len(failures),
     }
     status = "partial" if failures else "ok"
-    next_steps = ["doreader inspect <path-yang-didukung> --format json"] if failures else []
+    if failures:
+        next_steps = ["doreader inspect <path-yang-didukung> --format json"]
     return CommandOutput(
         data={"files": items, **summary},
         markdown=_render_inspect_markdown(items, warnings, summary),
@@ -390,18 +462,62 @@ def _inspect_many(raw_paths: list[str]) -> CommandOutput:
 
 def _cmd_inspect(args: argparse.Namespace) -> CommandOutput:
     paths = list(args.paths)
+    password = getattr(args, "password", None)
     if len(paths) == 1:
-        return _inspect_single(paths[0])
-    return _inspect_many(paths)
+        return _inspect_single(paths[0], password)
+    return _inspect_many(paths, password)
+
+
+def _load_pdf_command(args: argparse.Namespace, command: str):
+    detection = detect_file(args.file)
+    if not detection.supported:
+        raise unsupported_error(detection)
+    if detection.format != "pdf":
+        raise CapabilityUnavailableError(
+            f"Dukungan DOCX untuk perintah '{command}' belum diimplementasikan (epic E5).",
+            hint=(
+                "Saat ini perintah ini mendukung PDF. Gunakan 'doreader inspect' untuk "
+                "melihat ringkasan format DOCX."
+            ),
+            next=[f'doreader inspect "{detection.path}" --format json', "doreader doctor"],
+        )
+    return detection
+
+
+def _cmd_text(args: argparse.Namespace) -> CommandOutput:
+    from .pdf.text import run_text_command
+
+    detection = _load_pdf_command(args, "text")
+    return run_text_command(
+        detection,
+        pages_spec=args.pages,
+        mode=args.mode,
+        max_chars=args.max_chars,
+        password=args.password,
+    )
+
+
+def _cmd_metadata(args: argparse.Namespace) -> CommandOutput:
+    from .pdf.metadata import run_metadata_command
+
+    detection = _load_pdf_command(args, "metadata")
+    return run_metadata_command(detection, password=args.password)
+
+
+def _cmd_outline(args: argparse.Namespace) -> CommandOutput:
+    from .pdf.outline import run_outline_command
+
+    detection = _load_pdf_command(args, "outline")
+    return run_outline_command(detection, password=args.password)
 
 
 def _cmd_not_implemented(args: argparse.Namespace) -> CommandOutput:
     command = getattr(args, "command", "cli")
     raise CapabilityUnavailableError(
-        f"Perintah '{command}' belum diimplementasikan pada milestone ini (E1).",
+        f"Perintah '{command}' belum diimplementasikan pada milestone ini.",
         hint=(
-            "Saat ini hanya 'doctor' dan 'inspect' (deteksi format) yang aktif. "
-            "Lihat PRD Bagian 12 untuk jadwal epic."
+            "Saat ini yang aktif: 'doctor', 'inspect', 'text', 'metadata', dan 'outline' "
+            "(khusus PDF untuk tiga perintah terakhir). Lihat PRD Bagian 12 untuk jadwal epic."
         ),
         next=["doreader doctor", "doreader --help"],
     )
@@ -410,6 +526,9 @@ def _cmd_not_implemented(args: argparse.Namespace) -> CommandOutput:
 _HANDLERS: dict[str, Callable[[argparse.Namespace], CommandOutput]] = {
     "doctor": _cmd_doctor,
     "inspect": _cmd_inspect,
+    "text": _cmd_text,
+    "metadata": _cmd_metadata,
+    "outline": _cmd_outline,
 }
 
 

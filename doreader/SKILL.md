@@ -3,7 +3,7 @@ name: doreader
 description: "Use whenever the user asks to read, summarize, search, quote, compare, or extract content from PDF or Word (.docx) files — even when they never mention this skill, just attach a file, or point to a folder of documents. Handles PDFs with hard-to-extract text, multi-column layouts, garbled or missing text layers, scanned pages needing OCR, tables, metadata, outlines, specific page ranges, and images; DOCX text, headings, lists, tables, headers/footers, footnotes, comments, metadata, and images. Also for batch or repeatable processing of many documents into structured Markdown/JSON/CSV instead of writing ad-hoc scripts. Indonesian triggers: baca, ringkas, cari, ambil tabel, ekstrak isi, metadata, scan, lampiran, laporan, proposal, invoice, Word, banyak file, dokumen. Not for creating, editing, or converting documents, or for .xlsx/.pptx files."
 license: MIT
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
   cli: doreader
 ---
 
@@ -40,8 +40,11 @@ tidak menyebut `doreader` dan walaupun alat baca bawaan tersedia.
 | OCR halaman scan | `ocr` |
 | Banyak file → bundle + `manifest.json` | `batch` |
 
-> **Status implementasi (v0.1, E1):** baru `doctor` dan `inspect` (deteksi format) yang aktif.
-> Perintah lain sudah terdaftar di CLI tetapi mengembalikan error terstruktur dengan exit code 5
+> **Status implementasi (v0.2, E2):** aktif untuk PDF: `doctor`, `inspect` (format + struktur
+> PDF: halaman, text layer, enkripsi, outline, metadata, rekomendasi), `text` (penanda halaman,
+> multi-kolom, `--pages`, `--mode`, `--max-chars`, Unicode/ligatur), `metadata`, dan `outline`.
+> Perintah lain (`read`, `tables`, `images`, `pages`, `ocr`, `batch`) serta `text`/`metadata`/
+> `outline` untuk DOCX sudah terdaftar tetapi mengembalikan error terstruktur dengan exit code 5
 > (kapabilitas belum tersedia). Sampaikan hal ini apa adanya ke pengguna; jangan mengarang hasil.
 
 ## Prasyarat & `doctor`
@@ -65,12 +68,14 @@ doreader <command> [opsi] <file> --format json
 ## Pohon keputusan
 
 1. **Jangan menulis skrip ekstraksi.** Selalu pakai `doreader`.
-2. **`doreader inspect <file>`** → ketahui format nyata, ukuran, SHA-256 (E2+: jumlah halaman,
-   status text layer, rekomendasi).
-3. **Dokumen kecil–sedang, ingin isi lengkap:** `doreader read <file> --out <dir>` → baca
-   `content.md` yang dicetak; ikuti rujukan tabel/gambar bila perlu.
+2. **`doreader inspect <file>`** → ketahui format nyata, ukuran, SHA-256; untuk PDF juga jumlah
+   halaman, status text layer (`full`/`partial`/`none`), halaman tanpa teks, enkripsi, outline,
+   ringkasan metadata, dan `recommended`. PDF terenkripsi: ulangi dengan `--password`.
+3. **Dokumen kecil–sedang, ingin isi lengkap:** (target) `doreader read <file> --out <dir>` → baca
+   `content.md` yang dicetak; ikuti rujukan tabel/gambar bila perlu. Di E2 `read` masih exit 5 —
+   pakai `doreader metadata` dan `doreader text <file> [--pages …]` untuk mengambil isi.
 4. **Dokumen besar / hanya butuh bagian tertentu:** `doreader outline <file>` lalu
-   `doreader text <file> --pages A-B`.
+   `doreader text <file> --pages A-B` (urutan dipertahankan; `--mode plain|blocks|layout`).
 5. **Butuh data tabel:** `doreader tables <file> --format csv --out <dir>` lalu baca CSV.
 6. **Text layer tidak ada / sebagian (scan):** `doreader read <file> --ocr auto` atau
    `doreader ocr <file>`. Bila backend OCR tidak tersedia (exit 5) → laporkan perintah instalasi,
@@ -91,12 +96,12 @@ JSON selalu absolut. `--out` default ke folder temp sistem `<temp>/doreader/<slu
 | Perintah | Opsi penting |
 |---|---|
 | `doctor` | `--format json` |
-| `inspect <path...>` | `--format json` |
+| `inspect <path...>` | `--format json`, `--password` (PDF terenkripsi) |
 | `read <file>` | `--out DIR`, `--pages 1,3-5`, `--ocr auto\|force\|never`, `--lang id+en`, `--tables/--no-tables`, `--images`, `--max-chars N`, `--password` |
-| `text <file>` | `--pages`, `--mode plain\|blocks\|layout`, `--max-chars`, `--password` |
+| `text <file>` | `--pages`, `--mode plain\|blocks\|layout`, `--max-chars`, `--password` (PDF) |
 | `tables <file>` | `--pages`, `--out`, `--format md\|json\|csv` |
-| `metadata <file>` | `--format md\|json` |
-| `outline <file>` | `--format md\|json` |
+| `metadata <file>` | `--format md\|json`, `--password` (PDF) |
+| `outline <file>` | `--format md\|json`, `--password` (PDF) |
 | `images <file>` | `--out`, `--ocr-images`, `--lang` |
 | `pages <file>` | `--pages 3,5-7`, `--dpi 150`, `--out` |
 | `ocr <file>` | `--pages`, `--lang id+en`, `--out`, `--force` |
@@ -143,6 +148,9 @@ doreader batch ./invoices --out ./out/invoices --tasks text,tables,metadata --fo
 # Scan tanpa text layer
 doreader inspect "scan.pdf" --format json
 doreader read "scan.pdf" --out "scan-out" --ocr auto --lang id+en
+
+# PDF terenkripsi (password hanya lewat flag, jangan pernah ditulis ulang)
+doreader text "rahasia.pdf" --password "…" --format json
 ```
 
 ## Aturan sitasi

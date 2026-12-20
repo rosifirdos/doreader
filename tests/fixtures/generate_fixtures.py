@@ -9,12 +9,25 @@ Default standalone output: ``tests/fixtures/samples/`` (git-ignored).
 
 from __future__ import annotations
 
+import io
+import re
 import sys
 import zipfile
 from pathlib import Path
 
 PDF_BYTES = b"%PDF-1.4\n"
 OLE_MAGIC = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
+
+# Password used for the synthetic encrypted fixture (safe to expose in tests).
+FIXTURE_PASSWORD = "rahasia"
+
+
+def _pymupdf():
+    try:
+        import pymupdf
+    except ImportError:  # pragma: no cover - older PyMuPDF
+        import fitz as pymupdf  # type: ignore[no-redef]
+    return pymupdf
 
 
 def _write(path: Path, data: bytes) -> Path:
@@ -26,10 +39,7 @@ def _write(path: Path, data: bytes) -> Path:
 def make_pdf_text(path: Path, pages: int = 2) -> Path:
     """Create a small valid PDF with real text using PyMuPDF."""
 
-    try:
-        import pymupdf
-    except ImportError:  # pragma: no cover - older PyMuPDF
-        import fitz as pymupdf  # type: ignore[no-redef]
+    pymupdf = _pymupdf()
     doc = pymupdf.open()
     for number in range(1, pages + 1):
         page = doc.new_page()
@@ -38,6 +48,260 @@ def make_pdf_text(path: Path, pages: int = 2) -> Path:
     doc.save(str(path))
     doc.close()
     return path
+
+
+def make_pdf_long(path: Path, pages: int = 20) -> Path:
+    """Create a deterministic multi-page text PDF (used for recall/page-selection tests)."""
+
+    pymupdf = _pymupdf()
+    doc = pymupdf.open()
+    for number in range(1, pages + 1):
+        page = doc.new_page()
+        page.insert_text(
+            (72, 72),
+            f"Halaman {number}: Laporan sintetis doreader (kode H{number:03d}).",
+        )
+        page.insert_text((72, 100), f"Tabel {number}: Anggaran (juta rupiah)")
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
+def make_pdf_multicolumn(path: Path) -> Path:
+    """Single page with a full-width header/footer and two independent columns."""
+
+    pymupdf = _pymupdf()
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text(
+        (72, 50),
+        "Header Laporan Multi Kolom Sintetis untuk Pengujian Urutan Baca Doreader",
+        fontsize=12,
+    )
+    for row in range(1, 7):
+        y = 100 + (row - 1) * 30
+        page.insert_text(
+            (72, y),
+            f"KIRI-{row}: isi kolom kiri baris {row}.",
+            fontsize=11,
+        )
+        page.insert_text(
+            (330, y),
+            f"KANAN-{row}: isi kolom kanan baris {row}.",
+            fontsize=11,
+        )
+    page.insert_text(
+        (72, 800),
+        "Footer dokumen sintetis doreader untuk pengujian urutan baca multi kolom.",
+        fontsize=10,
+    )
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
+def _find_unicode_font() -> Path | None:
+    """Locate a system TrueType font with ligature glyphs (best effort, cross-platform)."""
+
+    candidates = [
+        "C:/Windows/Fonts/arial.ttf",
+        "C:/Windows/Fonts/segoeui.ttf",
+        "C:/Windows/Fonts/calibri.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
+        "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/TTF/DejaVuSans.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "/Library/Fonts/Arial.ttf",
+        "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
+    ]
+    for candidate in candidates:
+        font_path = Path(candidate)
+        if font_path.is_file():
+            return font_path
+    return None
+
+
+def make_pdf_unicode(path: Path, *, font_path: Path | None = None) -> bool:
+    """Create a PDF with typographic ligatures and odd spaces.
+
+    Returns True when a Unicode TrueType font was available (so ligature glyphs
+    are really present); False means only the Latin-1 odd-space line was written.
+    """
+
+    pymupdf = _pymupdf()
+    font_path = font_path or _find_unicode_font()
+    doc = pymupdf.open()
+    page = doc.new_page()
+    has_ligatures = False
+    if font_path is not None:
+        try:
+            page.insert_text(
+                (72, 72),
+                "Berkas \ufb01le dan \ufb02ow o\ufb03ce (ligatur).",
+                fontsize=11,
+                fontname="doreader-unicode",
+                fontfile=str(font_path),
+            )
+            has_ligatures = True
+        except Exception:  # pragma: no cover - depends on font quirks
+            has_ligatures = False
+    page.insert_text((72, 110), "Kata\u00a0dengan\u00a0spasi\u00a0tak\u00a0biasa.", fontsize=11)
+    doc.save(str(path))
+    doc.close()
+    return has_ligatures
+
+
+def make_pdf_garbled(path: Path) -> Path:
+    """PDF containing mojibake text (UTF-8 read as Latin-1) for the garbled heuristic."""
+
+    pymupdf = _pymupdf()
+    doc = pymupdf.open()
+    page = doc.new_page()
+    lines = [
+        "H\u00c3\u00a1lo mundo, informaci\u00c3\u00b3n p\u00c3\u00balica.",
+        "L\u00c3\u00a1por\u00c3\u00a1n de \u00c3\u00a9xito y \u00c3\u00b3rden.",
+        "\u00c3\u009alto \u00c3\u00a9xito, \u00c3\u00a9l \u00c3\u00a9xito, \u00c3\u00a9xito.",
+    ]
+    for index, line in enumerate(lines):
+        page.insert_text((72, 72 + index * 24), line, fontsize=11)
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
+def make_pdf_rich(path: Path) -> Path:
+    """4-page PDF with metadata, XMP packet and a nested bookmark outline."""
+
+    pymupdf = _pymupdf()
+    doc = pymupdf.open()
+    for number in range(1, 5):
+        page = doc.new_page()
+        page.insert_text((72, 72), f"Bagian {number}: Laporan Tahunan 2026", fontsize=14)
+        page.insert_text(
+            (72, 110),
+            "Dokumen sintetis dengan metadata lengkap dan daftar isi bertingkat.",
+            fontsize=11,
+        )
+    doc.set_metadata(
+        {
+            "title": "Laporan Tahunan 2026",
+            "author": "Tim Riset",
+            "subject": "Ringkasan Keuangan",
+            "keywords": "laporan, keuangan, 2026",
+            "creator": "doreader-fixture",
+            "producer": "PyMuPDF",
+            "creationDate": "D:20260115103000+07'00'",
+            "modDate": "D:20260220120000Z",
+        }
+    )
+    xmp = (
+        '<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>\n'
+        '<x:xmpmeta xmlns:x="adobe:ns:meta/">\n'
+        ' <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">\n'
+        '  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" '
+        'xmlns:xmp="http://ns.adobe.com/xap/1.0/">\n'
+        "   <dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">Laporan Tahunan 2026 XMP"
+        "</rdf:li></rdf:Alt></dc:title>\n"
+        "   <dc:creator><rdf:Seq><rdf:li>Tim Riset XMP</rdf:li></rdf:Seq></dc:creator>\n"
+        "   <xmp:CreatorTool>doreader-fixture-xmp</xmp:CreatorTool>\n"
+        "  </rdf:Description>\n"
+        " </rdf:RDF>\n"
+        "</x:xmpmeta>\n"
+        '<?xpacket end="w"?>'
+    )
+    doc.set_xml_metadata(xmp)
+    doc.set_toc(
+        [
+            [1, "Bab 1 Pendahuluan", 1],
+            [2, "1.1 Latar Belakang", 1],
+            [1, "Bab 2 Metode", 2],
+            [2, "2.1 Data", 3],
+            [1, "Lampiran", 4],
+        ]
+    )
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
+def make_pdf_mixed(path: Path) -> Path:
+    """PDF with a full-text page, a page without text and an image page with a caption."""
+
+    from PIL import Image
+
+    pymupdf = _pymupdf()
+    doc = pymupdf.open()
+    page_full = doc.new_page()
+    page_full.insert_text(
+        (72, 72),
+        "Halaman pertama memiliki lapisan teks lengkap untuk pengujian klasifikasi text layer.",
+        fontsize=11,
+    )
+    page_full.insert_text(
+        (72, 100),
+        "Paragraf kedua berisi kalimat tambahan dengan rincian anggaran dan jadwal.",
+        fontsize=11,
+    )
+
+    doc.new_page()  # blank page: text_layer "none"
+
+    image = Image.new("RGB", (600, 800), "white")
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    page_image = doc.new_page()
+    page_image.insert_image(page_image.rect, stream=buffer.getvalue())
+    page_image.insert_text((72, 820), "Pindaian terbatas", fontsize=10)
+    doc.save(str(path))
+    doc.close()
+    return path
+
+
+def make_pdf_encrypted(path: Path, *, password: str = FIXTURE_PASSWORD) -> Path:
+    """Encrypted PDF (AES-256) whose user password is ``password``."""
+
+    pymupdf = _pymupdf()
+    doc = pymupdf.open()
+    for number in range(1, 3):
+        page = doc.new_page()
+        page.insert_text((72, 72), f"Halaman {number}: dokumen rahasia sintetis.")
+        page.insert_text((72, 100), "Isi kedua dokumen rahasia untuk pengujian.")
+    doc.set_metadata({"title": "Dokumen Rahasia", "author": "Tim Keamanan"})
+    doc.set_toc([[1, "Bab Rahasia", 1], [1, "Lampiran Rahasia", 2]])
+    doc.save(
+        str(path),
+        encryption=pymupdf.PDF_ENCRYPT_AES_256,
+        user_pw=password,
+        owner_pw="pemilik-dokumen",
+    )
+    doc.close()
+    return path
+
+
+def make_pdf_light_corrupt(path: Path) -> Path:
+    """Valid text PDF with a broken ``startxref`` offset (PyMuPDF repairs it)."""
+
+    pymupdf = _pymupdf()
+    doc = pymupdf.open()
+    for number in range(1, 4):
+        page = doc.new_page()
+        page.insert_text((72, 72), f"Halaman {number}: laporan sintetis untuk uji perbaikan.")
+        page.insert_text((72, 100), "Baris kedua berisi teks yang harus tetap terbaca.")
+    data = doc.tobytes()
+    doc.close()
+    index = data.rfind(b"startxref")
+    if index != -1:
+        match = re.match(rb"startxref\s+(\d+)", data[index:])
+        if match:
+            data = data[:index] + b"startxref\n000000" + data[index + match.end() :]
+    return _write(path, data)
+
+
+def make_pdf_total_corrupt(path: Path) -> Path:
+    """PDF-magic garbage that cannot be opened or repaired."""
+
+    return _write(path, b"%PDF-1.7\n" + bytes(range(256)) * 4)
 
 
 def make_docx(path: Path, *, title: str = "Proposal Sintetis") -> Path:
@@ -84,7 +348,21 @@ def generate_all(out_dir: Path) -> Path:
     # Supported, valid documents
     make_pdf_text(out_dir / "sample.pdf", pages=2)
     make_docx(out_dir / "sample.docx")
+    make_pdf_text(out_dir / "single.pdf", pages=1)
     make_pdf_text(out_dir / "laporan-ünicode.pdf", pages=1)
+
+    # E2 PDF core fixtures
+    make_pdf_long(out_dir / "long.pdf", pages=20)
+    make_pdf_long(out_dir / "big.pdf", pages=100)
+    make_pdf_multicolumn(out_dir / "two-column.pdf")
+    if make_pdf_unicode(out_dir / "unicode.pdf"):
+        _write(out_dir / "unicode-ligatures.flag", b"ligatures\n")
+    make_pdf_garbled(out_dir / "garbled.pdf")
+    make_pdf_rich(out_dir / "rich.pdf")
+    make_pdf_mixed(out_dir / "mixed.pdf")
+    make_pdf_encrypted(out_dir / "encrypted.pdf")
+    make_pdf_light_corrupt(out_dir / "light-corrupt.pdf")
+    make_pdf_total_corrupt(out_dir / "corrupt.pdf")
 
     # Extension does not match real content
     make_docx(out_dir / "fake.pdf")  # DOCX bytes with a .pdf name
