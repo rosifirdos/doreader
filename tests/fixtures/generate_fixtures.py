@@ -13,6 +13,7 @@ import io
 import re
 import sys
 import zipfile
+from datetime import datetime
 from pathlib import Path
 
 PDF_BYTES = b"%PDF-1.4\n"
@@ -642,6 +643,429 @@ def make_docx(path: Path, *, title: str = "Proposal Sintetis") -> Path:
     return path
 
 
+_W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+_R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+_REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
+_CT_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
+_APP_NS = "http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"
+
+
+def _docx_read_parts(path: Path) -> dict[str, bytes]:
+    with zipfile.ZipFile(path) as archive:
+        return {name: archive.read(name) for name in archive.namelist()}
+
+
+def _docx_write_parts(path: Path, parts: dict[str, bytes]) -> None:
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name in sorted(parts):
+            archive.writestr(name, parts[name])
+
+
+def _docx_add_relationship(
+    parts: dict[str, bytes],
+    rels_name: str,
+    rel_type: str,
+    target: str,
+    *,
+    target_mode: str | None = None,
+) -> None:
+    from lxml import etree
+
+    root = etree.fromstring(parts[rels_name])
+    existing = {element.get("Id") for element in root}
+    index = 1
+    while f"rId{index}" in existing:
+        index += 1
+    node = etree.SubElement(root, f"{{{_REL_NS}}}Relationship")
+    node.set("Id", f"rId{index}")
+    node.set("Type", rel_type)
+    node.set("Target", target)
+    if target_mode:
+        node.set("TargetMode", target_mode)
+    parts[rels_name] = etree.tostring(
+        root, xml_declaration=True, encoding="UTF-8", standalone=True
+    )
+
+
+def _docx_add_content_type(
+    parts: dict[str, bytes], part_name: str, content_type: str
+) -> None:
+    from lxml import etree
+
+    root = etree.fromstring(parts["[Content_Types].xml"])
+    for override in root.findall(f"{{{_CT_NS}}}Override"):
+        if override.get("PartName") == f"/{part_name}":
+            return
+    node = etree.SubElement(root, f"{{{_CT_NS}}}Override")
+    node.set("PartName", f"/{part_name}")
+    node.set("ContentType", content_type)
+    parts["[Content_Types].xml"] = etree.tostring(
+        root, xml_declaration=True, encoding="UTF-8", standalone=True
+    )
+
+
+def _docx_finalize_rich(path: Path) -> None:
+    """Add footnotes, endnotes, comments, custom props and settings via raw OOXML."""
+
+    from lxml import etree
+
+    parts = _docx_read_parts(path)
+
+    footnotes = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:footnotes xmlns:w="{_W_NS}">
+  <w:footnote w:type="separator" w:id="-1">
+    <w:p><w:r><w:separator/></w:r></w:p>
+  </w:footnote>
+  <w:footnote w:type="continuationSeparator" w:id="0">
+    <w:p><w:r><w:continuationSeparator/></w:r></w:p>
+  </w:footnote>
+  <w:footnote w:id="1">
+    <w:p><w:r><w:footnoteRef/></w:r>
+    <w:r><w:t xml:space="preserve"> Catatan kaki pertama.</w:t></w:r></w:p>
+  </w:footnote>
+</w:footnotes>
+"""
+    endnotes = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:endnotes xmlns:w="{_W_NS}">
+  <w:endnote w:type="separator" w:id="-1">
+    <w:p><w:r><w:separator/></w:r></w:p>
+  </w:endnote>
+  <w:endnote w:type="continuationSeparator" w:id="0">
+    <w:p><w:r><w:continuationSeparator/></w:r></w:p>
+  </w:endnote>
+  <w:endnote w:id="1">
+    <w:p><w:r><w:endnoteRef/></w:r>
+    <w:r><w:t xml:space="preserve"> Catatan akhir pertama.</w:t></w:r></w:p>
+  </w:endnote>
+</w:endnotes>
+"""
+    comments = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:comments xmlns:w="{_W_NS}">
+  <w:comment w:id="0" w:author="Budi" w:date="2026-01-12T09:00:00Z" w:initials="B">
+    <w:p><w:r><w:t>Perbaiki angka ini.</w:t></w:r></w:p>
+  </w:comment>
+</w:comments>
+"""
+    fmtid = "{D5CDD505-2E9C-101B-9397-08002B2CF9AE}"
+    custom = f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties"
+ xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">
+  <property fmtid="{fmtid}" pid="2" name="Departemen">
+    <vt:lpwstr>Keuangan</vt:lpwstr>
+  </property>
+  <property fmtid="{fmtid}" pid="3" name="Tingkat">
+    <vt:lpwstr>Rahasia</vt:lpwstr>
+  </property>
+  <property fmtid="{fmtid}" pid="4" name="Revisi"><vt:i4>7</vt:i4></property>
+</Properties>
+"""
+    parts["word/footnotes.xml"] = footnotes.encode("utf-8")
+    parts["word/endnotes.xml"] = endnotes.encode("utf-8")
+    parts["word/comments.xml"] = comments.encode("utf-8")
+    parts["docProps/custom.xml"] = custom.encode("utf-8")
+
+    _docx_add_content_type(
+        parts,
+        "word/footnotes.xml",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml",
+    )
+    _docx_add_content_type(
+        parts,
+        "word/endnotes.xml",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml",
+    )
+    _docx_add_content_type(
+        parts,
+        "word/comments.xml",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml",
+    )
+    _docx_add_content_type(
+        parts,
+        "docProps/custom.xml",
+        "application/vnd.openxmlformats-officedocument.custom-properties+xml",
+    )
+    _docx_add_relationship(
+        parts,
+        "word/_rels/document.xml.rels",
+        f"{_R_NS}/footnotes",
+        "footnotes.xml",
+    )
+    _docx_add_relationship(
+        parts,
+        "word/_rels/document.xml.rels",
+        f"{_R_NS}/endnotes",
+        "endnotes.xml",
+    )
+    _docx_add_relationship(
+        parts,
+        "word/_rels/document.xml.rels",
+        f"{_R_NS}/comments",
+        "comments.xml",
+    )
+    _docx_add_relationship(
+        parts,
+        "_rels/.rels",
+        f"{_R_NS}/custom-properties",
+        "docProps/custom.xml",
+    )
+
+    app_root = etree.fromstring(parts["docProps/app.xml"])
+    company = app_root.find(f"{{{_APP_NS}}}Company")
+    if company is None:
+        company = etree.SubElement(app_root, f"{{{_APP_NS}}}Company")
+    company.text = "PT Sintetis Nusantara"
+    parts["docProps/app.xml"] = etree.tostring(
+        app_root, xml_declaration=True, encoding="UTF-8", standalone=True
+    )
+
+    settings_root = etree.fromstring(parts["word/settings.xml"])
+    if settings_root.find(f"{{{_W_NS}}}evenAndOddHeaders") is None:
+        settings_root.append(etree.Element(f"{{{_W_NS}}}evenAndOddHeaders"))
+    parts["word/settings.xml"] = etree.tostring(
+        settings_root, xml_declaration=True, encoding="UTF-8", standalone=True
+    )
+
+    _docx_write_parts(path, parts)
+
+
+def make_docx_minimal(path: Path) -> Path:
+    """DOCX with paragraphs only: no tables, images, headers/footers or notes."""
+
+    from docx import Document
+
+    document = Document()
+    document.add_paragraph("Dokumen minimal hanya berisi paragraf.")
+    document.add_paragraph("Paragraf kedua tanpa tabel, gambar, atau header.")
+    document.save(str(path))
+    return path
+
+
+def make_docx_rich(path: Path) -> Path:
+    """Comprehensive DOCX fixture exercising every E5 feature."""
+
+    from docx import Document
+    from docx.enum.section import WD_SECTION
+    from docx.enum.text import WD_BREAK
+    from docx.opc.constants import RELATIONSHIP_TYPE as RT
+    from docx.oxml import OxmlElement, parse_xml
+    from docx.oxml.ns import nsdecls, qn
+    from docx.shared import Inches
+    from PIL import Image
+
+    document = Document()
+    props = document.core_properties
+    props.title = "Laporan Lengkap Sintetis"
+    props.subject = "Uji Epic E5"
+    props.author = "Tim Doreader"
+    props.keywords = "laporan, uji, docx"
+    props.comments = "Fixture DOCX lengkap untuk pengujian E5."
+    props.category = "Pengujian"
+    props.last_modified_by = "Budi"
+    props.revision = 3
+    props.created = datetime(2026, 1, 12, 9, 0, 0)
+    props.modified = datetime(2026, 1, 13, 10, 30, 0)
+
+    # Section 1: headings, inline formatting, hyperlinks, lists, page break, text box.
+    document.add_heading("Laporan Lengkap", level=1)
+    paragraph = document.add_paragraph()
+    paragraph.add_run("Paragraf dengan ")
+    bold = paragraph.add_run("tebal")
+    bold.bold = True
+    paragraph.add_run(" dan ")
+    italic = paragraph.add_run("miring")
+    italic.italic = True
+    paragraph.add_run(" serta ")
+    both = paragraph.add_run("keduanya")
+    both.bold = True
+    both.italic = True
+    paragraph.add_run(".")
+
+    link_para = document.add_paragraph()
+    link_rid = document.part.relate_to(
+        "https://example.com/laporan", RT.HYPERLINK, is_external=True
+    )
+    link_para._p.append(
+        parse_xml(
+            f'<w:hyperlink {nsdecls("w", "r")} r:id="{link_rid}">'
+            "<w:r><w:t>Tautan Luar</w:t></w:r></w:hyperlink>"
+        )
+    )
+    link_para._p.append(
+        parse_xml(
+            f'<w:r {nsdecls("w")}><w:t xml:space="preserve"> dan </w:t></w:r>'
+        )
+    )
+    link_para._p.append(
+        parse_xml(
+            f'<w:hyperlink {nsdecls("w")} w:anchor="bagian-dua">'
+            "<w:r><w:t>Ke Bagian Dua</w:t></w:r></w:hyperlink>"
+        )
+    )
+
+    outline_para = document.add_paragraph()
+    ppr = outline_para._p.get_or_add_pPr()
+    outline = OxmlElement("w:outlineLvl")
+    outline.set(qn("w:val"), "1")
+    ppr.append(outline)
+    outline_para.add_run("Heading dari Outline")
+
+    document.add_paragraph("Poin bullet pertama", style="List Bullet")
+    document.add_paragraph("Sub poin bullet", style="List Bullet 2")
+    document.add_paragraph("Poin bernomor pertama", style="List Number")
+    document.add_paragraph("Sub poin bernomor", style="List Number 2")
+    document.add_paragraph("Poin bernomor kedua", style="List Number")
+
+    document.add_paragraph("Paragraf sebelum jeda halaman.")
+    break_para = document.add_paragraph()
+    break_para.add_run().add_break(WD_BREAK.PAGE)
+    document.add_paragraph("Paragraf sesudah jeda halaman.")
+
+    textbox_para = document.add_paragraph()
+    textbox_para._p.append(
+        parse_xml(
+            f'<w:r {nsdecls("w")} xmlns:v="urn:schemas-microsoft-com:vml">'
+            "<w:pict><v:shape style=\"width:200pt;height:40pt\">"
+            "<v:textbox><w:txbxContent>"
+            "<w:p><w:r><w:t>Isi kotak teks</w:t></w:r></w:p>"
+            "</w:txbxContent></v:textbox></v:shape></w:pict></w:r>"
+        )
+    )
+
+    footnote_para = document.add_paragraph("Paragraf dengan catatan kaki")
+    footnote_para._p.append(
+        parse_xml(
+            f'<w:r {nsdecls("w")}><w:footnoteReference w:id="1"/></w:r>'
+        )
+    )
+    endnote_para = document.add_paragraph("Paragraf dengan catatan akhir")
+    endnote_para._p.append(
+        parse_xml(f'<w:r {nsdecls("w")}><w:endnoteReference w:id="1"/></w:r>')
+    )
+
+    comment_para = document.add_paragraph()
+    comment_para._p.append(
+        parse_xml(f'<w:commentRangeStart {nsdecls("w")} w:id="0"/>')
+    )
+    comment_para.add_run("Kalimat yang memerlukan komentar.")
+    comment_para._p.append(
+        parse_xml(f'<w:commentRangeEnd {nsdecls("w")} w:id="0"/>')
+    )
+    comment_para._p.append(
+        parse_xml(
+            f'<w:r {nsdecls("w")}><w:commentReference w:id="0"/></w:r>'
+        )
+    )
+
+    tracked_para = document.add_paragraph()
+    tracked_para._p.append(
+        parse_xml(
+            f'<w:r {nsdecls("w")}><w:t xml:space="preserve">Kalimat </w:t></w:r>'
+        )
+    )
+    tracked_para._p.append(
+        parse_xml(
+            f'<w:ins {nsdecls("w")} w:id="1" w:author="Budi" '
+            'w:date="2026-01-12T09:00:00Z"><w:r><w:t>tambahan</w:t></w:r></w:ins>'
+        )
+    )
+    tracked_para._p.append(
+        parse_xml(
+            f'<w:r {nsdecls("w")}><w:t xml:space="preserve"> normal </w:t></w:r>'
+        )
+    )
+    tracked_para._p.append(
+        parse_xml(
+            f'<w:del {nsdecls("w")} w:id="2" w:author="Budi" '
+            'w:date="2026-01-12T09:00:00Z"><w:r><w:delText>dihapus</w:delText>'
+            "</w:r></w:del>"
+        )
+    )
+    tracked_para._p.append(
+        parse_xml(f'<w:r {nsdecls("w")}><w:t xml:space="preserve"> final.</w:t></w:r>')
+    )
+
+    image_buffer = io.BytesIO()
+    Image.new("RGB", (40, 20), (200, 30, 30)).save(image_buffer, format="PNG")
+    image_buffer.seek(0)
+    image_para = document.add_paragraph()
+    image_para.add_run().add_picture(image_buffer, width=Inches(0.5))
+    for doc_pr in image_para._p.iter(qn("wp:docPr")):
+        doc_pr.set("descr", "Logo sintetis")
+
+    # Table 1: tblHeader + horizontal (gridSpan) and vertical (vMerge) merges.
+    table = document.add_table(rows=4, cols=3)
+    table.cell(0, 0).text = "Item"
+    table.cell(0, 1).text = "Nilai"
+    table.cell(0, 2).text = "Catatan"
+    row_pr = table.rows[0]._tr.get_or_add_trPr()
+    row_pr.append(OxmlElement("w:tblHeader"))
+
+    table.cell(1, 0).merge(table.cell(1, 1)).text = "Gabungan"
+    table.cell(1, 2).text = "X"
+    table.cell(2, 0).merge(table.cell(3, 0)).text = "Vertikal"
+    table.cell(2, 1).text = "10"
+    table.cell(2, 2).text = "A"
+    table.cell(3, 1).text = "20"
+    table.cell(3, 2).text = "B"
+
+    # Table 2 with a nested table inside cell (1, 1).
+    outer = document.add_table(rows=2, cols=2)
+    outer.cell(0, 0).text = "Induk"
+    outer.cell(0, 1).text = "Nilai"
+    outer.cell(1, 0).text = "Sel berisi tabel"
+    nested = outer.cell(1, 1).add_table(rows=2, cols=2)
+    nested.cell(0, 0).text = "Sub A"
+    nested.cell(0, 1).text = "Sub B"
+    nested.cell(1, 0).text = "1"
+    nested.cell(1, 1).text = "2"
+
+    # Section 2: linked headers/footers inherit section 1; explicit ones differ.
+    document.add_section(WD_SECTION.NEW_PAGE)
+    document.add_heading("Bab Dua", level=1)
+    document.add_paragraph("Paragraf bagian kedua.")
+
+    first, second = document.sections
+    first.different_first_page_header_footer = True
+    first.header.paragraphs[0].text = "Header Bagian Satu"
+    first.first_page_header.paragraphs[0].text = "Header Pertama Satu"
+    first.even_page_header.paragraphs[0].text = "Header Genap Satu"
+    footer_para = first.footer.paragraphs[0]
+    footer_para.text = ""
+    footer_para._p.append(
+        parse_xml(
+            f'<w:r {nsdecls("w")}><w:t xml:space="preserve">Halaman </w:t></w:r>'
+        )
+    )
+    footer_para._p.append(
+        parse_xml(
+            f'<w:fldSimple {nsdecls("w")} w:instr=" PAGE ">'
+            "<w:r><w:t>1</w:t></w:r></w:fldSimple>"
+        )
+    )
+    footer_para._p.append(
+        parse_xml(
+            f'<w:r {nsdecls("w")}><w:t xml:space="preserve"> dari </w:t></w:r>'
+        )
+    )
+    footer_para._p.append(
+        parse_xml(
+            f'<w:fldSimple {nsdecls("w")} w:instr=" NUMPAGES ">'
+            "<w:r><w:t>2</w:t></w:r></w:fldSimple>"
+        )
+    )
+
+    second.different_first_page_header_footer = True
+    second.header.is_linked_to_previous = False
+    second.header.paragraphs[0].text = "Header Bagian Dua"
+    second.first_page_header.is_linked_to_previous = False
+    second.first_page_header.paragraphs[0].text = "Header Pertama Dua"
+    # second.even_page_header and second.footer stay linked to previous.
+
+    document.save(str(path))
+    _docx_finalize_rich(path)
+    return path
+
+
 def make_zip(path: Path, names: list[str]) -> Path:
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
         for name in names:
@@ -667,6 +1091,8 @@ def generate_all(out_dir: Path) -> Path:
     # Supported, valid documents
     make_pdf_text(out_dir / "sample.pdf", pages=2)
     make_docx(out_dir / "sample.docx")
+    make_docx_minimal(out_dir / "minimal.docx")
+    make_docx_rich(out_dir / "rich.docx")
     make_pdf_text(out_dir / "single.pdf", pages=1)
     make_pdf_text(out_dir / "laporan-ünicode.pdf", pages=1)
 

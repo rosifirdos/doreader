@@ -4,7 +4,7 @@
 |---|---|---|
 | `doreader: command not found` | Paket belum dipasang | Jalankan `python "<skill-dir>/scripts/doreader.py" …` atau `pip install -e .` |
 | Exit 5: dependensi inti hilang | `pip install -r requirements.txt` belum dijalankan | Jalankan perintah dari `error.hint`; cek `doreader doctor` |
-| Exit 5: `Perintah '…' belum diimplementasikan` | `batch` (E7) atau perintah DOCX (E5/E6) | Untuk PDF semua perintah sudah aktif (`read`/`text`/`tables`/`metadata`/`outline`/`images`/`pages`/`ocr`); perintah DOCX hadir di epic berikutnya |
+| Exit 5: `Perintah '…' belum diimplementasikan` | `batch` (E7), `images` DOCX (E6), atau `pages`/`ocr` pada DOCX (khusus PDF) | Untuk PDF semua perintah aktif; untuk DOCX `inspect`/`read`/`text`/`tables`/`metadata`/`outline` sudah aktif. Pakai `read`/`text` untuk DOCX; ekstraksi gambar DOCX hadir di E6 |
 | Exit 5: backend OCR belum terpasang (`ocr`) | `rapidocr-onnxruntime` (dan Tesseract) tidak terpasang; `DOREADER_OCR_BACKEND=none` aktif | Jalankan `pip install -r requirements-ocr.txt`, cek `doreader doctor --format json`; atau fallback `doreader pages` lalu baca PNG |
 | `read` warning "backend OCR tidak tersedia" | Halaman `none`/`partial` memerlukan OCR tetapi backend tidak ada | `read` tetap sukses dengan text-layer; pasang `requirements-ocr.txt` atau pakai `--ocr never` + `pages` |
 | `ocr` lambat / mengulang halaman sama | Cache `.ocr-cache.json` di `--out` tidak dipakai (file/parameter berubah atau `--force`, `--ocr force`) | Pastikan `--out` sama dan parameter (`--dpi`, `--lang`, backend) konsisten; hapus cache untuk memaksa ulang |
@@ -15,9 +15,14 @@
 | `tables`: "Tidak ada tabel yang terdeteksi" | Tabel tanpa garis / hasil scan / layout kompleks | Ikuti saran di `next`: `doreader pages "<file>" --pages … --dpi 150`, lalu baca PNG secara visual |
 | `tables`/`read`: warning "sel gabungan" / "struktur ditandai tidak pasti" | Sel merged atau geometri garis tidak konsisten | Baca `tables.json` → `merged_cells` (0-based `row/col/rowspan/colspan/value`); sel kiri-atas berisi teks, sel tercakup kosong; verifikasi visual dengan `pages` bila ragu |
 | `read` tanpa tabel: warning + `next` `doreader pages` | Dokumen tidak punya tabel terdeteksi | Normal (status `ok`, `counts.tables: 0`); jalankan saran `pages` bila perlu pemeriksaan visual |
-| Exit 3: format tidak didukung | Bukan PDF/DOCX (mis. `.doc`, `.xlsx`, `.pptx`, teks) | Konversi ke PDF/DOCX; `.doc` → simpan ulang sebagai `.docx` |
+| Exit 3: format tidak didukung | Bukan PDF/DOCX (mis. `.doc`, `.xlsx`, `.pptx`, teks, OOXML non-Word) | Konversi ke PDF/DOCX; `.doc` → simpan ulang sebagai `.docx` |
 | Exit 3: file kosong / ZIP rusak | Unduhan gagal atau file terpotong | Minta salinan utuh |
 | Exit 3: dokumen terenkripsi | Perlu password / Office terenkripsi | Berikan `--password` untuk PDF; simpan ulang DOCX tanpa enkripsi |
+| Exit 2: `--pages` pada DOCX | DOCX tidak punya nomor halaman tetap | Hapus `--pages`; pakai `<!-- section: N -->` atau `--max-chars` untuk membatasi |
+| DOCX: sel gabungan / tabel bersarang | `gridSpan`/`vMerge` atau tabel di dalam sel | Sel merged tercatat di `tables.json` → `merged_cells` (kiri-atas berisi teks, tercakup kosong); tabel bersarang jadi entri terpisah dengan `nested`, `parent`, `cell`, `anchor.cell_path` |
+| DOCX: track changes terlihat/tersembunyi | Default tampilan final | `--tracked-changes all` menampilkan `{+sisipan+}`/`{-hapusan-}`; `final` menerima sisipan dan mengabaikan hapusan |
+| DOCX: field header/footer jadi `{{PAGE}}` | Field dinormalisasi menjadi placeholder | Normal; gunakan placeholder itu saat mengutip, atau ganti sesuai konteks |
+| DOCX: `counts.images` 0 walau ada `[Gambar: …]` | Ekstraksi gambar DOCX baru di E6 | Normal untuk E5; `read --images` memberi warning penundaan, bukan error |
 | Exit 2: argumen CLI tidak valid | Salah ketik opsi/path | Lihat `error.hint` dan `doreader <command> --help` |
 | Exit 4: batch sebagian | Sebagian file gagal | Baca `manifest.json`, perbaiki file gagal, jalankan ulang dengan `--resume` |
 | Ekstensi tidak sesuai format | File diganti nama (mis. DOCX jadi `.pdf`) | `inspect` tetap mendeteksi format nyata dan memberi warning; percaya `format`, bukan ekstensi |

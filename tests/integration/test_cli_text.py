@@ -425,20 +425,17 @@ def test_encrypted_pdf_with_wrong_password_returns_exit_3_and_hides_password(
 
 
 @pytest.mark.parametrize("command_name", ["text", "metadata", "outline"])
-def test_docx_commands_return_capability_exit_5(
+def test_docx_commands_succeed_for_sample_docx(
     cli, samples: Path, validate_envelope, command_name
 ):
     result = cli(command_name, str(samples / "sample.docx"), "--format", "json")
-    assert result.code == 5
+    assert result.code == 0, result.stderr
     assert "Traceback" not in result.stdout
     envelope = validate_envelope(result.json())
     assert envelope["command"] == command_name
-    assert envelope["status"] == "error"
-    assert envelope["data"] is None
-    assert envelope["error"]["code"] == 5
-    assert "belum diimplementasikan" in envelope["error"]["message"]
-    assert envelope["error"]["hint"]
-    assert envelope["error"]["next"]
+    assert envelope["status"] == "ok"
+    assert envelope["data"]["format"] == "docx"
+    assert envelope["error"] is None
 
 
 @pytest.mark.parametrize("command_name", ["text", "metadata", "outline"])

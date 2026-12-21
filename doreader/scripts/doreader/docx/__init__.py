@@ -1,1 +1,1 @@
-"""DOCX extractors: inspect, text, tables, headers, notes, images (epics E5–E6)."""
+"""DOCX (WordprocessingML) extraction: inspect, text, tables, headers, notes, metadata."""

@@ -3,7 +3,7 @@ name: doreader
 description: "Use whenever the user asks to read, summarize, search, quote, compare, or extract content from PDF or Word (.docx) files — even when they never mention this skill, just attach a file, or point to a folder of documents. Handles PDFs with hard-to-extract text, multi-column layouts, garbled or missing text layers, scanned pages needing OCR, tables, metadata, outlines, specific page ranges, and images; DOCX text, headings, lists, tables, headers/footers, footnotes, comments, metadata, and images. Also for batch or repeatable processing of many documents into structured Markdown/JSON/CSV instead of writing ad-hoc scripts. Indonesian triggers: baca, ringkas, cari, ambil tabel, ekstrak isi, metadata, scan, lampiran, laporan, proposal, invoice, Word, banyak file, dokumen. Not for creating, editing, or converting documents, or for .xlsx/.pptx files."
 license: MIT
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
   cli: doreader
 ---
 
@@ -40,16 +40,17 @@ tidak menyebut `doreader` dan walaupun alat baca bawaan tersedia.
 | OCR halaman scan | `ocr` |
 | Banyak file → bundle + `manifest.json` | `batch` |
 
-> **Status implementasi (E4):** semua perintah PDF aktif: `doctor`, `inspect` (format + struktur
-> PDF: halaman, text layer, enkripsi, outline, metadata, rekomendasi), `read` (bundle
-> `content.md`, `meta.json`, `tables/`, `manifest.json`, opsional `images/` + `ocr.json`,
-> `--ocr auto|force|never`), `text` (penanda halaman, multi-kolom, `--pages`, `--mode`,
-> `--max-chars`, Unicode/ligatur), `tables` (CSV + `tables.json` + Markdown, deteksi sel
-> gabungan), `metadata`, `outline`, `images` (dedupe sha256 + `images.json`), `pages` (render
-> PNG), dan `ocr` (RapidOCR default/Tesseract opsional, `--lang id+en`, cache `.ocr-cache.json`).
-> `batch` (E7) serta perintah DOCX (`inspect` struktur, `read`, `text`, `tables`, `metadata`,
-> `outline`, `images`, `pages`) masih mengembalikan error terstruktur exit code 5. Sampaikan
-> hal ini apa adanya ke pengguna; jangan mengarang hasil.
+> **Status implementasi (E5):** semua perintah PDF aktif (`doctor`, `inspect`, `read`, `text`,
+> `tables`, `metadata`, `outline`, `images`, `pages`, `ocr`). Untuk DOCX sudah aktif:
+> `inspect` (validasi OOXML + hitungan section/paragraf/tabel/gambar/header-footer/footnote/
+> endnote/komentar + ringkasan metadata), `read` (bundle `content.md`, `meta.json`,
+> `tables/`, `manifest.json`, penanda section/header/footer, catatan, komentar), `text`
+> (heading, daftar bertingkat, hyperlink, bold/italic, text box, page break,
+> `--tracked-changes final|all`), `tables` (CSV + `tables.json`, sel gabungan, header,
+> tabel bersarang, anchor), `metadata` (core + app + custom), dan `outline` (heading).
+> `images` DOCX menunggu E6 (`read --images` pada DOCX memberi warning, bukan error);
+> `pages`/`ocr` khusus PDF; `batch` menunggu E7 — perintah tersebut mengembalikan error
+> terstruktur exit code 5. Sampaikan hal ini apa adanya ke pengguna; jangan mengarang hasil.
 
 ## Prasyarat & `doctor`
 
@@ -74,15 +75,23 @@ doreader <command> [opsi] <file> --format json
 1. **Jangan menulis skrip ekstraksi.** Selalu pakai `doreader`.
 2. **`doreader inspect <file>`** → ketahui format nyata, ukuran, SHA-256; untuk PDF juga jumlah
    halaman, status text layer (`full`/`partial`/`none`), halaman tanpa teks, enkripsi, outline,
-   ringkasan metadata, dan `recommended`. PDF terenkripsi: ulangi dengan `--password`.
-3. **Dokumen kecil–sedang, ingin isi lengkap (PDF):** `doreader read <file> --out <dir>` → baca
-   `content.md` yang dicetak; ikuti rujukan `[Tabel N → tables/table-NNN.csv]` dan gambar di
-   `manifest.json`/`images.json`. Tabel diekstrak default (`--no-tables` untuk melewati).
+   ringkasan metadata, dan `recommended`; untuk DOCX juga jumlah section/paragraf/tabel/gambar/
+   header-footer/footnote/endnote/komentar + ringkasan metadata. PDF terenkripsi: ulangi dengan
+   `--password`.
+3. **Dokumen kecil–sedang, ingin isi lengkap (PDF/DOCX):** `doreader read <file> --out <dir>`
+   → baca `content.md` yang dicetak; ikuti rujukan `[Tabel N → tables/table-NNN.csv]` dan
+   gambar di `manifest.json`/`images.json`. Tabel diekstrak default (`--no-tables` untuk
+   melewati). DOCX: heading Markdown, daftar, catatan kaki/akhir, komentar, header/footer per
+   section (field `{{PAGE}}`/`{{NUMPAGES}}`), dan `--tracked-changes final|all`.
 4. **Dokumen besar / hanya butuh bagian tertentu:** `doreader outline <file>` lalu
-   `doreader text <file> --pages A-B` (urutan dipertahankan; `--mode plain|blocks|layout`).
+   `doreader text <file> --pages A-B` (PDF; urutan dipertahankan; `--mode plain|blocks|layout`).
+   Untuk DOCX, `outline` memakai heading style/`outlineLvl` dan `text` menerima `--max-chars`
+   (`--pages` khusus PDF, exit 2 pada DOCX).
 5. **Butuh data tabel:** `doreader tables <file> --format csv --out <dir>` lalu baca CSV di
    `<dir>/tables/` (atau `--format json` untuk metadata+sel). Sel gabungan diberi warning dan
    dicatat di `tables.json` (`merged_cells`); sel kiri-atas berisi teks, sel tercakup kosong.
+   DOCX: `header_row` dari `tblHeader`, anchor `{section, paragraph, cell_path}`, tabel
+   bersarang menjadi entri terpisah (`nested`, `parent`, `cell`).
 6. **Text layer tidak ada / sebagian (scan/hybrid):** `doreader read <file> --ocr auto --lang id+en`
    → halaman `none`/`partial` di-OCR, sumber tercatat di `ocr.json` + `<!-- source: … -->`.
    OCR khusus: `doreader ocr <file> --pages … --lang id+en --out <dir> [--force]`. Tanpa backend:
@@ -107,9 +116,9 @@ JSON selalu absolut. `--out` default ke folder temp sistem `<temp>/doreader/<slu
 |---|---|
 | `doctor` | `--format json` |
 | `inspect <path...>` | `--format json`, `--password` (PDF terenkripsi) |
-| `read <file>` | `--out DIR`, `--pages 1,3-5`, `--ocr auto\|force\|never`, `--lang id+en`, `--tables/--no-tables`, `--images`, `--max-chars N`, `--password` |
-| `text <file>` | `--pages`, `--mode plain\|blocks\|layout`, `--max-chars`, `--password` (PDF) |
-| `tables <file>` | `--pages`, `--out`, `--format md\|json\|csv`, `--password` (PDF) |
+| `read <file>` | `--out DIR`, `--pages 1,3-5` (PDF), `--ocr auto\|force\|never`, `--lang id+en`, `--tables/--no-tables`, `--images`, `--max-chars N`, `--tracked-changes final\|all` (DOCX), `--password` (PDF) |
+| `text <file>` | `--pages` (PDF), `--mode plain\|blocks\|layout`, `--max-chars`, `--tracked-changes final\|all` (DOCX), `--password` (PDF) |
+| `tables <file>` | `--pages` (PDF), `--out`, `--format md\|json\|csv`, `--tracked-changes final\|all` (DOCX), `--password` (PDF) |
 | `metadata <file>` | `--format md\|json`, `--password` (PDF) |
 | `outline <file>` | `--format md\|json`, `--password` (PDF) |
 | `images <file>` | `--pages`, `--out`, `--password`, `--ocr-images`, `--lang` |
@@ -120,7 +129,8 @@ JSON selalu absolut. `--out` default ke folder temp sistem `<temp>/doreader/<slu
 Arti `--out`: `read --out DIR` → bundle langsung di `DIR`; `ocr --out DIR` → `DIR/ocr.json` +
 `DIR/.ocr-cache.json`; `tables --out DIR` → `DIR/tables/` (`table-NNN.csv` + `tables.json`);
 `images --out DIR` → `DIR/images/` (`image-NNN.<ext>` + `images.json`); `pages --out DIR` →
-`page-NNN.png` langsung di `DIR`.
+`page-NNN.png` langsung di `DIR`; `read`/`tables` DOCX memakai layout yang sama (`tables/`
+berisi CSV + `tables.json`).
 
 Detail lengkap: `references/commands.md`. Skema output: `references/output-schema.md`.
 
@@ -142,6 +152,9 @@ Envelope JSON: `schema_version`, `command`, `status` (`ok`|`partial`|`error`), `
 - Setiap error terstruktur memuat `error.message`, `error.hint`, dan `error.next` yang bisa
   langsung dijalankan.
 - `--password` hanya lewat flag; jangan pernah menuliskan password ke manifest, log, atau balasan.
+- Error DOCX (`.doc` legacy, terenkripsi, ZIP rusak, OOXML non-Word) → exit 3 dengan saran
+  konversi/salinan utuh; DOCX tanpa tabel/gambar/header tetap sukses dengan nilai kosong.
+  Contoh: `doreader text "dokumen.doc"` → exit 3 (simpan ulang sebagai `.docx`).
 
 ## Contoh skenario
 
@@ -154,8 +167,12 @@ doreader read "laporan.pdf" --out "laporan-out" --tables --format json
 doreader outline "kontrak.pdf" --format json
 doreader text "kontrak.pdf" --pages 10-20 --format md
 
-# Ambil tabel dari Word
+# Word / DOCX: struktur, isi lengkap, tabel, catatan, metadata
+doreader inspect "proposal.docx" --format json
+doreader read "proposal.docx" --out "proposal-out" --format json
 doreader tables "proposal.docx" --format csv --out "proposal-out"
+doreader text "proposal.docx" --tracked-changes all --format md
+doreader metadata "proposal.docx" --format json
 
 # Banyak file sekaligus
 doreader batch ./invoices --out ./out/invoices --tasks text,tables,metadata --format json

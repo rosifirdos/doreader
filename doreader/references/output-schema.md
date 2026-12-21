@@ -129,9 +129,15 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
   garbled), `password` (PDF terkunci; `text_layer` dan `has_outline` bernilai `null`).
 - `next` berisi perintah sesuai rekomendasi; untuk `ocr`:
   `doreader read "<path>" --out <default-out> --ocr auto --lang id+en`.
-- DOCX: hanya field deteksi E1 (struktur DOCX di E5).
+- DOCX (E5): field deteksi E1 digabung dengan struktur DOCX:
+  `sections`, `paragraphs`, `tables`, `images`, `headers`, `footers`,
+  `headers_footers: {headers, footers}`, `has_headers`, `has_footers`,
+  `footnotes`, `endnotes`, `comments`, `has_comments`,
+  `metadata: {title, subject, creator, keywords, created, modified, last_modified_by,
+  revision, company, application}`, dan `recommended: "read"`. Field PDF (`text_layer`,
+  `text_layer_pages`, `pages_without_text`, `pages_partial_text`, dll.) tidak ada.
 - Beberapa path: `{ "files": [ ... ], "total": 3, "supported": 2, "failed": 1 }` dengan status
-  `partial` dan exit 4 bila ada kegagalan; item PDF yang gagal memuat `error`.
+  `partial` dan exit 4 bila ada kegagalan; item PDF/DOCX yang gagal memuat `error`.
 
 ## Payload `text` (PDF, E2)
 
@@ -417,7 +423,253 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 - `ocr.json` pada `read`: bentuk sama dengan `ocr` command, dengan `command: "read"`,
   `ocr_mode`, dan `pages_selected` = seluruh halaman terpilih (termasuk `text-layer`).
 
-## Struktur bundle (E4: `read` PDF)
+## Payload DOCX (E5)
+
+### `text` (DOCX)
+
+```json
+{
+  "format": "docx",
+  "tracked_changes": "final",
+  "sections": 2,
+  "truncated": false,
+  "chars_total": 1820,
+  "chars_returned": 1820,
+  "text": "<!-- section: 1 -->\n\n<!-- header: default -->\nHeader Bagian Satu\n<!-- /header -->\n\n# Laporan Lengkap\n…",
+  "headers_footers": [
+    {
+      "index": 1,
+      "title_page": true,
+      "headers": {
+        "default": {
+          "present": true,
+          "linked_to_previous": false,
+          "part": "word/header1.xml",
+          "fields": [],
+          "text": "Header Bagian Satu"
+        },
+        "first": { "present": true, "linked_to_previous": false, "part": "word/header2.xml", "fields": [], "text": "Header Pertama Satu" },
+        "even": { "present": true, "linked_to_previous": false, "part": "word/header3.xml", "fields": [], "text": "Header Genap Satu" }
+      },
+      "footers": {
+        "default": {
+          "present": true,
+          "linked_to_previous": false,
+          "part": "word/footer1.xml",
+          "fields": ["PAGE", "NUMPAGES"],
+          "text": "Halaman {{PAGE}} dari {{NUMPAGES}}"
+        }
+      }
+    }
+  ],
+  "comments": [
+    {
+      "id": "0",
+      "author": "Budi",
+      "date": "2026-01-12T09:00:00Z",
+      "date_display": "2026-01-12",
+      "initials": "B",
+      "text": "Perbaiki angka ini.",
+      "anchor": { "section": 1, "paragraph": 16 }
+    }
+  ],
+  "footnotes": [{ "number": 1, "id": "1", "text": "Catatan kaki pertama." }],
+  "endnotes": [{ "number": 1, "id": "1", "text": "Catatan akhir pertama." }],
+  "tables": [
+    { "index": 1, "section": 1, "paragraph": 18, "rows": 4, "cols": 3, "file": "table-001.csv", "header_row": true, "merged": true }
+  ]
+}
+```
+
+- Penanda `content.md`/`text`: `<!-- section: N -->`, `<!-- header: default|first|even -->` /
+  `<!-- /header -->`, `<!-- footer: … -->` / `<!-- /footer -->`, `<!-- page break -->`,
+  `[Gambar: alt]` atau `[Gambar]`, `Footnote [^1]` (rujukan) dan `Footnote [^1]: …`
+  (definisi di akhir), `Endnote [^endnote-1]: …`,
+  `Komentar (Penulis, YYYY-MM-DD): teks` setelah paragraf jangkar.
+- Heading → `#`…`######` (level dibatasi 1–6); daftar bullet `- ` dan bernomor `1. ` dengan
+  indentasi dua spasi per level; bold `**…**`, italic `*…*`, keduanya `***…***`;
+  hyperlink `[teks](url)` atau `[teks](#anchor)`.
+- Tracked changes: default `final` (sisipan diterima, hapusan diabaikan); `--tracked-changes all`
+  menampilkan `{+sisipan+}` dan `{-hapusan-}`.
+- `headers_footers[]` satu entri per section. `foo.present: false` bila section tidak punya
+  part tersebut; `linked_to_previous: true` bila section mewarisi part section sebelumnya
+  (teks tetap diisi hasil warisan agar agent tidak perlu merge manual). Field dinormalisasi
+  menjadi placeholder `{{PAGE}}`, `{{NUMPAGES}}`, dst. dan tercantum di `fields`.
+- `--pages` pada DOCX → exit 2.
+
+### `tables` (DOCX)
+
+```json
+{
+  "format": "docx",
+  "sections": 2,
+  "count": 3,
+  "out_dir": "D:\\out\\proposal\\tables",
+  "tables_json": "D:\\out\\proposal\\tables\\tables.json",
+  "tables": [
+    {
+      "index": 1,
+      "section": 1,
+      "paragraph": 18,
+      "anchor": { "section": 1, "paragraph": 18, "cell_path": [] },
+      "rows": 4,
+      "cols": 3,
+      "file": "table-001.csv",
+      "header_row": true,
+      "header_rows": [0],
+      "merged": true,
+      "merged_cells": [
+        { "row": 1, "col": 0, "rowspan": 1, "colspan": 2, "value": "Gabungan" },
+        { "row": 2, "col": 0, "rowspan": 2, "colspan": 1, "value": "Vertikal" }
+      ],
+      "nested": false,
+      "parent": null,
+      "cell": null,
+      "path": "D:\\out\\proposal\\tables\\table-001.csv"
+    },
+    {
+      "index": 3,
+      "section": 1,
+      "paragraph": 20,
+      "anchor": {
+        "section": 1,
+        "paragraph": 20,
+        "cell_path": [{ "table": 2, "row": 1, "col": 1 }]
+      },
+      "rows": 2,
+      "cols": 2,
+      "file": "table-003.csv",
+      "header_row": false,
+      "header_rows": [],
+      "merged": false,
+      "merged_cells": [],
+      "nested": true,
+      "parent": 2,
+      "cell": [1, 1],
+      "path": "D:\\out\\proposal\\tables\\table-003.csv"
+    }
+  ]
+}
+```
+
+- `tables.json` di `--out/tables/`: `schema_version`, `format: "docx"`, `sections`, `count`,
+  `notes`, `tables[]` (entri sama dengan `data.tables[]`, termasuk `path` absolut).
+- `gridSpan` (horizontal) dan `vMerge` (vertikal) direpresentasikan eksplisit di
+  `merged_cells` 0-based; teks disimpan di sel kiri-atas, sel tercakup dikosongkan di
+  CSV/JSON sehingga jumlah kolom logis tetap. Selalu ada warning bila tabel punya sel
+  gabungan. Tabel bersarang menjadi entri terpisah dengan `nested: true`, `parent` (indeks
+  tabel induk), `cell: [row, col]`, dan `anchor.cell_path`; sel induk merujuk `[Tabel N]`.
+- `header_row`/`header_rows` berasal dari `w:tblHeader`. `paragraph` adalah indeks paragraf
+  body global 1-based.
+- DOCX tanpa tabel → `count: 0`, `tables: []`, `tables.json` tetap ditulis, tanpa warning;
+  `--format md` mencetak "Tidak ada tabel pada dokumen DOCX ini." `--pages` pada DOCX → exit 2.
+
+### `metadata` (DOCX)
+
+```json
+{
+  "format": "docx",
+  "title": "Laporan Lengkap Sintetis",
+  "subject": "Uji Epic E5",
+  "creator": "Tim Doreader",
+  "keywords": "laporan, uji, docx",
+  "created": "2026-01-12T09:00:00Z",
+  "modified": "2026-01-13T10:30:00Z",
+  "last_modified_by": "Budi",
+  "revision": "3",
+  "company": "PT Sintetis Nusantara",
+  "application": "Microsoft Macintosh Word",
+  "app_version": "16.0000",
+  "category": "Pengujian",
+  "description": "Fixture DOCX lengkap untuk pengujian E5.",
+  "content_status": null,
+  "last_printed": null,
+  "core": { "title": "…", "subject": "…", "creator": "…", "keywords": "…", "description": "…", "category": "…", "created": "…", "modified": "…", "last_modified_by": "…", "revision": "3", "last_printed": null, "content_status": null },
+  "app": { "company": "…", "application": "…", "app_version": "…", "pages": 1, "words": 1, "manager": null },
+  "custom": { "Departemen": "Keuangan", "Tingkat": "Rahasia", "Revisi": 7 }
+}
+```
+
+- Core props: `title`, `subject`, `creator`, `keywords`, `created`, `modified`,
+  `last_modified_by`, `revision` (+ `category`, `description`, `content_status`,
+  `last_printed`). App props: `company`, `application` (+ `app_version`, statistik &
+  metadata lain di `app`). Custom props: `custom` dengan tipe dipertahankan (string,
+  integer, float, boolean, null). Field yang tidak ada bernilai `null`; `custom` kosong `{}`.
+
+### `outline` (DOCX)
+
+```json
+{
+  "format": "docx",
+  "sections": 2,
+  "has_outline": true,
+  "count": 3,
+  "outline": [
+    { "level": 1, "title": "Laporan Lengkap" },
+    { "level": 2, "title": "Heading dari Outline" },
+    { "level": 1, "title": "Bab Dua" }
+  ]
+}
+```
+
+- Heading dideteksi dari style heading (termasuk `basedOn`) atau `w:outlineLvl`; level
+  dibatasi 1–6. Tanpa heading: `has_outline: false`, `count: 0`, `outline: []`, status `ok`,
+  `next` berisi saran `doreader text`.
+
+### `read` (DOCX)
+
+```json
+{
+  "format": "docx",
+  "bundle_dir": "D:\\out\\proposal",
+  "out_dir": "D:\\out\\proposal",
+  "sections": 2,
+  "tracked_changes": "final",
+  "tables_requested": true,
+  "images_requested": false,
+  "truncated": false,
+  "chars_total": 1820,
+  "chars_returned": 1820,
+  "text": "<!-- section: 1 -->\n…",
+  "outputs": {
+    "bundle": "D:\\out\\proposal",
+    "content": "D:\\out\\proposal\\content.md",
+    "meta": "D:\\out\\proposal\\meta.json",
+    "manifest": "D:\\out\\proposal\\manifest.json",
+    "tables_json": "D:\\out\\proposal\\tables\\tables.json",
+    "tables": ["D:\\out\\proposal\\tables\\table-001.csv", "D:\\out\\proposal\\tables\\table-002.csv", "D:\\out\\proposal\\tables\\table-003.csv"],
+    "images_json": null,
+    "images": [],
+    "ocr": null
+  },
+  "counts": {
+    "sections": 2, "tables": 3, "images": 0, "footnotes": 1,
+    "endnotes": 1, "comments": 1, "headers": 5, "footers": 1
+  },
+  "tables": [{ "index": 1, "section": 1, "file": "table-001.csv", "…": "…" }],
+  "headers_footers": [{ "index": 1, "headers": {}, "footers": {}, "…": "…" }],
+  "comments": [],
+  "footnotes": [],
+  "endnotes": [],
+  "images": []
+}
+```
+
+- `content.md` memuat teks berurutan dengan penanda section/header/footer, rujukan relatif
+  `[Tabel N → tables/table-NNN.csv]` (atau tabel Markdown inline bila `--no-tables`),
+  `[Gambar: alt]` (file gambar baru diekstrak di E6), `Footnote [^1]`, dan komentar.
+  `data.text` dibatasi `--max-chars`; `content.md` selalu lengkap.
+- `manifest.json`: `schema_version`, `command: "read"`, `status`, `source`, `output_dir`,
+  `outputs`, `counts`, `warnings`, `next`, ditambah field DOCX `tracked_changes`,
+  `headers_footers`, `comments`, `footnotes`, `endnotes`.
+- `meta.json` = payload `metadata` DOCX. `tables/tables.json` + CSV ditulis bila `--tables`
+  (default); `--no-tables` tidak membuat folder `tables/`.
+- `counts.images` = 0 dan `outputs.images: []` sampai ekstraksi gambar DOCX (E6) walaupun
+  teks memuat penanda `[Gambar: …]`. `--images` pada DOCX memberi warning penundaan E6,
+  bukan error. `--pages` pada DOCX → exit 2.
+- Tanpa tabel/gambar/header: sukses, `tables: []`, `counts` bernilai 0, tanpa warning.
+
+## Struktur bundle (E4/E5: `read` PDF & DOCX)
 
 ```
 <out>/
@@ -432,8 +684,10 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 
 Penanda di `content.md`: `<!-- page: N -->` … `<!-- /page -->` (PDF), `<!-- source: text-layer -->`
 atau `<!-- source: ocr (backend, confidence: 0.99) -->` (PDF, saat OCR berjalan),
-`<!-- section: N -->`, `<!-- header: default -->`, `<!-- footer: default -->` (DOCX, E5+),
-rujukan `[Tabel 1 → tables/table-001.csv]`, `![Gambar 1: hal. 1](images/image-001.png)`,
-`Footnote [^1]`, `Komentar (Nama, tanggal): ...` (DOCX, E6).
+`<!-- section: N -->`, `<!-- header: default|first|even -->` … `<!-- /header -->`,
+`<!-- footer: default|first|even -->` … `<!-- /footer -->`, `<!-- page break -->`,
+rujukan `[Tabel 1 → tables/table-001.csv]`, `![Gambar 1: hal. 1](images/image-001.png)` (PDF)
+atau `[Gambar: alt]` (DOCX, E5; ekstraksi file di E6), `Footnote [^1]`,
+`Endnote [^endnote-1]`, `Komentar (Nama, tanggal): ...`.
 
 Field non-deterministik (`generated_at`, `duration_ms`) dikecualikan dari pengujian golden.

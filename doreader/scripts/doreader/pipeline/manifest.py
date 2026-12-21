@@ -32,10 +32,11 @@ def build_bundle_manifest(
     warnings: list[str],
     next_steps: list[str],
     status: str = "ok",
+    extra: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build the ``manifest.json`` contract for a single-document bundle."""
 
-    return {
+    manifest: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "command": "read",
         "status": status,
@@ -46,3 +47,7 @@ def build_bundle_manifest(
         "warnings": list(warnings),
         "next": list(next_steps),
     }
+    if extra:
+        for key, value in extra.items():
+            manifest.setdefault(key, value)
+    return manifest

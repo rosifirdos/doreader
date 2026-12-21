@@ -1,0 +1,255 @@
+"""Single-command DOCX read pipeline: content + metadata + tables + manifest."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from ..detect import Detection
+from ..docx.common import open_docx
+from ..docx.metadata import extract_docx_metadata
+from ..docx.tables import write_docx_tables
+from ..docx.text import render_docx
+from ..result import CommandOutput, UsageError
+from ..util.paths import default_out_dir
+from ..util.slug import slugify
+from ..util.text import truncate_text
+from .manifest import build_bundle_manifest, write_json_file
+
+
+def _add_unique(items: list[str], value: str) -> None:
+    if value not in items:
+        items.append(value)
+
+
+def _render_read_markdown(
+    *,
+    detection: Detection,
+    bundle_dir: Path,
+    sections: int,
+    tables_count: int,
+    body: str,
+) -> str:
+    lines = [
+        f'doreader read - "{detection.path.name}" (DOCX, {sections} bagian)',
+        f"Bundle   : {bundle_dir}",
+    ]
+    artifacts = ["content.md", "meta.json", "manifest.json"]
+    if tables_count:
+        artifacts.append(f"tables/ ({tables_count} tabel)")
+    lines.append(f"Artefak  : {', '.join(artifacts)}")
+    return "\n".join(lines) + "\n\n" + body
+
+
+def run_read_docx_command(
+    detection: Detection,
+    *,
+    out_dir: str | None,
+    pages_spec: str | None,
+    ocr_mode: str,
+    tables_enabled: bool,
+    images_enabled: bool,
+    max_chars: int,
+    password: str | None,
+    tracked_changes: str = "final",
+) -> CommandOutput:
+    """Handler for ``doreader read <file>`` (DOCX pipeline)."""
+
+    del ocr_mode, password  # OCR does not apply to DOCX; encrypted Office rejected at detect.
+    if max_chars < 1:
+        raise UsageError(
+            "--max-chars harus berupa bilangan bulat >= 1.",
+            hint="Contoh: --max-chars 40000.",
+            next=["doreader read --help"],
+        )
+    if pages_spec:
+        raise UsageError(
+            "Opsi --pages hanya berlaku untuk PDF; DOCX tidak memiliki nomor halaman tetap.",
+            hint="Hapus --pages atau gunakan penanda section.",
+            next=["doreader read --help"],
+        )
+    if tracked_changes not in ("final", "all"):
+        raise UsageError(
+            "--tracked-changes harus 'final' atau 'all'.",
+            next=["doreader read --help"],
+        )
+
+    opened = open_docx(detection)
+    warnings: list[str] = []
+    next_steps: list[str] = []
+    try:
+        rendered = render_docx(
+            opened,
+            tracked_changes=tracked_changes,
+            table_mode="reference" if tables_enabled else "inline",
+        )
+        meta_data = extract_docx_metadata(opened)
+    finally:
+        opened.close()
+
+    if not detection.extension_ok:
+        _add_unique(
+            warnings,
+            f"Ekstensi file '{detection.extension}' tidak sesuai dengan format sebenarnya "
+            f"({detection.format}).",
+        )
+    if images_enabled:
+        _add_unique(
+            warnings,
+            "Ekstraksi gambar DOCX (--images) belum tersedia pada milestone ini (epic E6); "
+            "gambar hanya ditandai di content.md.",
+        )
+        _add_unique(next_steps, f'doreader inspect "{detection.path}" --format json')
+
+    bundle_dir = (
+        Path(out_dir).expanduser().resolve()
+        if out_dir
+        else default_out_dir(slugify(detection.path.stem))
+    )
+    bundle_dir.mkdir(parents=True, exist_ok=True)
+
+    meta_path = write_json_file(bundle_dir / "meta.json", meta_data)
+
+    tables_meta: list[dict[str, Any]] = []
+    tables_json_path: Path | None = None
+    table_csv_paths: list[str] = []
+    if tables_enabled:
+        written = write_docx_tables(
+            bundle_dir / "tables",
+            rendered.tables,
+            sections=rendered.sections,
+        )
+        tables_meta = written.metadata
+        tables_json_path = written.tables_json
+        table_csv_paths = [str(path) for path in written.csv_paths]
+        for table in rendered.tables:
+            if table.merged_cells:
+                _add_unique(
+                    warnings,
+                    f"Tabel {table.index} berisi {len(table.merged_cells)} sel gabungan "
+                    "(gridSpan/vMerge); teks disimpan di sel kiri-atas, sel tercakup "
+                    "dikosongkan (lihat merged_cells di tables.json).",
+                )
+            if table.nested:
+                _add_unique(
+                    warnings,
+                    f"Tabel {table.index} adalah tabel bersarang di dalam sel Tabel "
+                    f"{table.parent}; diekstrak sebagai entri terpisah.",
+                )
+
+    content_md = rendered.text
+    if not content_md.endswith("\n"):
+        content_md += "\n"
+    content_path = bundle_dir / "content.md"
+    content_path.write_text(content_md, encoding="utf-8", newline="\n")
+
+    truncated = len(content_md) > max_chars
+    hint = ""
+    if truncated:
+        hint = (
+            f"Naikkan --max-chars atau baca {content_path} untuk konten lengkap."
+        )
+        _add_unique(
+            warnings,
+            f"Keluaran terpotong: menampilkan {max_chars} dari {len(content_md)} karakter. "
+            f"Konten lengkap tersedia di {content_path}.",
+        )
+        _add_unique(
+            next_steps,
+            f'doreader text "{detection.path}" --max-chars {max_chars * 2}',
+        )
+    limited = truncate_text(content_md, max_chars, hint=hint)
+
+    manifest_path = bundle_dir / "manifest.json"
+    outputs: dict[str, Any] = {
+        "bundle": str(bundle_dir),
+        "content": str(content_path),
+        "meta": str(meta_path),
+        "manifest": str(manifest_path),
+        "tables_json": str(tables_json_path) if tables_json_path else None,
+        "tables": table_csv_paths,
+        "images_json": None,
+        "images": [],
+        "ocr": None,
+    }
+    header_parts = {
+        info.get("part")
+        for section in rendered.headers_footers
+        for group in ("headers", "footers")
+        for info in (section.get(group) or {}).values()
+        if info.get("present") and info.get("part")
+    }
+    header_count = sum(
+        1 for part in header_parts if part and "header" in Path(str(part)).name.lower()
+    )
+    footer_count = sum(
+        1 for part in header_parts if part and "footer" in Path(str(part)).name.lower()
+    )
+    counts = {
+        "sections": rendered.sections,
+        "tables": len(tables_meta) if tables_enabled else 0,
+        "images": 0,
+        "footnotes": len(rendered.footnotes),
+        "endnotes": len(rendered.endnotes),
+        "comments": len(rendered.comments),
+        "headers": header_count,
+        "footers": footer_count,
+    }
+    manifest = build_bundle_manifest(
+        detection=detection,
+        bundle_dir=bundle_dir,
+        outputs=outputs,
+        counts=counts,
+        warnings=warnings,
+        next_steps=next_steps,
+        extra={
+            "tracked_changes": tracked_changes,
+            "headers_footers": rendered.headers_footers,
+            "comments": rendered.comments,
+            "footnotes": rendered.footnotes,
+            "endnotes": rendered.endnotes,
+        },
+    )
+    write_json_file(manifest_path, manifest)
+
+    data: dict[str, Any] = {
+        "format": "docx",
+        "bundle_dir": str(bundle_dir),
+        "out_dir": str(bundle_dir),
+        "tracked_changes": tracked_changes,
+        "sections": rendered.sections,
+        "tables_requested": tables_enabled,
+        "images_requested": images_enabled,
+        "truncated": truncated,
+        "chars_total": len(content_md),
+        "chars_returned": min(max_chars, len(content_md)),
+        "text": limited.text,
+        "outputs": outputs,
+        "counts": counts,
+        "tables": tables_meta,
+        "images": [],
+        "headers_footers": rendered.headers_footers,
+        "comments": rendered.comments,
+        "footnotes": rendered.footnotes,
+        "endnotes": rendered.endnotes,
+    }
+    markdown = _render_read_markdown(
+        detection=detection,
+        bundle_dir=bundle_dir,
+        sections=rendered.sections,
+        tables_count=len(tables_meta) if tables_enabled else 0,
+        body=limited.text,
+    ).rstrip("\n")
+    if warnings:
+        markdown += "\n\nPeringatan:\n" + "\n".join(f"- {warning}" for warning in warnings)
+    if next_steps:
+        markdown += "\n\nLangkah berikutnya:\n" + "\n".join(f"- {step}" for step in next_steps)
+    markdown += "\n"
+
+    return CommandOutput(
+        data=data,
+        markdown=markdown,
+        source=detection.to_source(),
+        warnings=warnings,
+        next=next_steps,
+    )

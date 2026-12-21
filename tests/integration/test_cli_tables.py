@@ -275,7 +275,6 @@ def test_tables_encrypted_pdf_requires_password(
     [
         ("corrupt.pdf", 3),
         ("notes.txt", 3),
-        ("sample.docx", 5),
         ("missing.pdf", 2),
     ],
 )

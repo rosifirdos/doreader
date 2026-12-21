@@ -143,6 +143,12 @@ def build_parser() -> DoreaderArgumentParser:
         help=f"Batas karakter isi yang dicetak (default: {DEFAULT_MAX_CHARS}).",
     )
     p_read.add_argument(
+        "--tracked-changes",
+        choices=("final", "all"),
+        default="final",
+        help="Tampilan tracked changes DOCX: final (default) atau all.",
+    )
+    p_read.add_argument(
         "--password", metavar="PASSWORD", help="Password untuk dokumen terenkripsi."
     )
     _add_format_option(p_read)
@@ -169,6 +175,12 @@ def build_parser() -> DoreaderArgumentParser:
         help=f"Batas karakter keluaran (default: {DEFAULT_MAX_CHARS}).",
     )
     p_text.add_argument(
+        "--tracked-changes",
+        choices=("final", "all"),
+        default="final",
+        help="Tampilan tracked changes DOCX: final (default) atau all.",
+    )
+    p_text.add_argument(
         "--password", metavar="PASSWORD", help="Password untuk dokumen terenkripsi."
     )
     _add_format_option(p_text)
@@ -182,6 +194,12 @@ def build_parser() -> DoreaderArgumentParser:
     _add_file_argument(p_tables)
     p_tables.add_argument("--pages", metavar="RANGE", help="Rentang halaman, mis. 1,3-5,9.")
     p_tables.add_argument("--out", metavar="DIR", help="Folder output untuk CSV/JSON.")
+    p_tables.add_argument(
+        "--tracked-changes",
+        choices=("final", "all"),
+        default="final",
+        help="Tampilan tracked changes DOCX: final (default) atau all.",
+    )
     p_tables.add_argument(
         "--password", metavar="PASSWORD", help="Password untuk PDF terenkripsi."
     )
@@ -348,6 +366,8 @@ def _render_inspect_markdown(
         lines.append(f"  Ekstensi : {item.get('extension') or '(tanpa ekstensi)'} ({ext_state})")
         if fmt == "pdf" and "pages" in item:
             lines.extend(_render_pdf_inspect_lines(item))
+        if fmt == "docx" and "sections" in item:
+            lines.extend(_render_docx_inspect_lines(item))
         if "error" in item:
             lines.append(f"  Status   : GAGAL - {item['error'].get('message', '')}")
     if warnings:
@@ -389,6 +409,30 @@ def _render_pdf_inspect_lines(item: dict[str, Any]) -> list[str]:
     return lines
 
 
+def _render_docx_inspect_lines(item: dict[str, Any]) -> list[str]:
+    lines = [
+        f"  Section  : {item.get('sections', 0)}",
+        f"  Paragraf : {item.get('paragraphs', 0)}",
+        f"  Tabel    : {item.get('tables', 0)}",
+        f"  Gambar   : {item.get('images', 0)}",
+        f"  Header   : {item.get('headers', 0)}",
+        f"  Footer   : {item.get('footers', 0)}",
+        f"  Footnote : {item.get('footnotes', 0)}",
+        f"  Endnote  : {item.get('endnotes', 0)}",
+        f"  Komentar : {item.get('comments', 0)}",
+    ]
+    metadata = item.get("metadata") or {}
+    if metadata.get("title"):
+        lines.append(f"  Judul    : {metadata['title']}")
+    if metadata.get("creator"):
+        lines.append(f"  Pembuat  : {metadata['creator']}")
+    if metadata.get("company"):
+        lines.append(f"  Perusahaan: {metadata['company']}")
+    if item.get("recommended"):
+        lines.append(f"  Rekomendasi: {item['recommended']}")
+    return lines
+
+
 def _inspect_single(raw: str, password: str | None = None) -> CommandOutput:
     detection = detect_file(raw)
     if not detection.supported:
@@ -405,6 +449,13 @@ def _inspect_single(raw: str, password: str | None = None) -> CommandOutput:
         from .pdf.inspect import inspect_pdf
 
         inspection = inspect_pdf(detection, password=password)
+        item.update(inspection.fields)
+        warnings.extend(inspection.warnings)
+        next_steps = list(inspection.next)
+    elif detection.format == "docx":
+        from .docx.inspect import inspect_docx
+
+        inspection = inspect_docx(detection)
         item.update(inspection.fields)
         warnings.extend(inspection.warnings)
         next_steps = list(inspection.next)
@@ -443,11 +494,16 @@ def _inspect_many(raw_paths: list[str], password: str | None = None) -> CommandO
                 f"{detection.path.name}: ekstensi '{detection.extension}' tidak sesuai dengan "
                 f"format sebenarnya ({detection.format})."
             )
-        if detection.format == "pdf":
-            from .pdf.inspect import inspect_pdf
-
+        if detection.format in ("pdf", "docx"):
             try:
-                inspection = inspect_pdf(detection, password=password)
+                if detection.format == "pdf":
+                    from .pdf.inspect import inspect_pdf
+
+                    inspection = inspect_pdf(detection, password=password)
+                else:
+                    from .docx.inspect import inspect_docx
+
+                    inspection = inspect_docx(detection)
             except DoreaderError as exc:
                 failures.append(exc)
                 entry["error"] = exc.to_dict()
@@ -488,26 +544,46 @@ def _cmd_inspect(args: argparse.Namespace) -> CommandOutput:
     return _inspect_many(paths, password)
 
 
-def _load_pdf_command(args: argparse.Namespace, command: str):
+def _load_supported_command(args: argparse.Namespace, command: str):
+    del command  # command name reserved for future command-specific hints
     detection = detect_file(args.file)
     if not detection.supported:
         raise unsupported_error(detection)
+    return detection
+
+
+def _load_pdf_command(args: argparse.Namespace, command: str):
+    detection = _load_supported_command(args, command)
     if detection.format != "pdf":
         raise CapabilityUnavailableError(
-            f"Dukungan DOCX untuk perintah '{command}' belum diimplementasikan (epic E5).",
+            f"Dukungan DOCX untuk perintah '{command}' belum diimplementasikan.",
             hint=(
-                "Saat ini perintah ini mendukung PDF. Gunakan 'doreader inspect' untuk "
-                "melihat ringkasan format DOCX."
+                "Perintah ini khusus PDF. Untuk DOCX gunakan 'doreader read', 'text', "
+                "'tables', 'metadata', atau 'outline'."
             ),
-            next=[f'doreader inspect "{detection.path}" --format json', "doreader doctor"],
+            next=[
+                f'doreader read "{detection.path}" --format json',
+                "doreader doctor",
+            ],
         )
     return detection
 
 
 def _cmd_text(args: argparse.Namespace) -> CommandOutput:
+    detection = _load_supported_command(args, "text")
+    if detection.format == "docx":
+        from .docx.text import run_text_command as run_docx_text_command
+
+        return run_docx_text_command(
+            detection,
+            pages_spec=args.pages,
+            mode=args.mode,
+            max_chars=args.max_chars,
+            password=args.password,
+            tracked_changes=args.tracked_changes,
+        )
     from .pdf.text import run_text_command
 
-    detection = _load_pdf_command(args, "text")
     return run_text_command(
         detection,
         pages_spec=args.pages,
@@ -518,23 +594,42 @@ def _cmd_text(args: argparse.Namespace) -> CommandOutput:
 
 
 def _cmd_metadata(args: argparse.Namespace) -> CommandOutput:
+    detection = _load_supported_command(args, "metadata")
+    if detection.format == "docx":
+        from .docx.metadata import run_metadata_command as run_docx_metadata_command
+
+        return run_docx_metadata_command(detection, password=args.password)
     from .pdf.metadata import run_metadata_command
 
-    detection = _load_pdf_command(args, "metadata")
     return run_metadata_command(detection, password=args.password)
 
 
 def _cmd_outline(args: argparse.Namespace) -> CommandOutput:
+    detection = _load_supported_command(args, "outline")
+    if detection.format == "docx":
+        from .docx.outline import run_outline_command as run_docx_outline_command
+
+        return run_docx_outline_command(detection, password=args.password)
     from .pdf.outline import run_outline_command
 
-    detection = _load_pdf_command(args, "outline")
     return run_outline_command(detection, password=args.password)
 
 
 def _cmd_tables(args: argparse.Namespace) -> CommandOutput:
+    detection = _load_supported_command(args, "tables")
+    if detection.format == "docx":
+        from .docx.tables import run_tables_command as run_docx_tables_command
+
+        return run_docx_tables_command(
+            detection,
+            pages_spec=args.pages,
+            out_dir=args.out,
+            output_format=args.format,
+            password=args.password,
+            tracked_changes=args.tracked_changes,
+        )
     from .pdf.tables import run_tables_command
 
-    detection = _load_pdf_command(args, "tables")
     return run_tables_command(
         detection,
         pages_spec=args.pages,
@@ -586,9 +681,23 @@ def _cmd_ocr(args: argparse.Namespace) -> CommandOutput:
 
 
 def _cmd_read(args: argparse.Namespace) -> CommandOutput:
+    detection = _load_supported_command(args, "read")
+    if detection.format == "docx":
+        from .pipeline.docx_bundle import run_read_docx_command
+
+        return run_read_docx_command(
+            detection,
+            out_dir=args.out,
+            pages_spec=args.pages,
+            ocr_mode=args.ocr,
+            tables_enabled=args.tables,
+            images_enabled=args.images,
+            max_chars=args.max_chars,
+            password=args.password,
+            tracked_changes=args.tracked_changes,
+        )
     from .pipeline.bundle import run_read_command
 
-    detection = _load_pdf_command(args, "read")
     return run_read_command(
         detection,
         pages_spec=args.pages,
