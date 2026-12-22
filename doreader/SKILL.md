@@ -3,7 +3,7 @@ name: doreader
 description: "Use when the user asks to read, summarize, quote, search, compare, or extract content from PDF (.pdf) or Word (.docx) files - even when they never mention this skill, attach a file, or point to a folder of documents. Handles hard-to-extract or multi-column text, garbled or missing text layers, scans needing OCR, tables, metadata, outlines, page ranges, images, and batch jobs; DOCX headings, lists, tables, headers/footers, footnotes, comments, and images. Use for batch output to Markdown/JSON/CSV, not ad-hoc scripts. Pemicu ID: baca, ringkas, cari, kutip, bandingkan, tabel, ekstrak isi, metadata, daftar isi, halaman tertentu, gambar, scan, lampiran, laporan, proposal, kontrak, invoice, Word, banyak file, dokumen. Not for creating, editing, or converting documents, or for .xlsx/.pptx files."
 license: MIT
 metadata:
-  version: "0.4.0"
+  version: "1.0.0"
   cli: doreader
 ---
 
@@ -41,7 +41,7 @@ tidak menyebut `doreader` dan walaupun alat baca bawaan tersedia.
 | OCR halaman scan | `ocr` |
 | Banyak file → bundle + `manifest.json` | `batch` |
 
-> **Status implementasi (E8):** semua perintah aktif: `doctor`, `inspect`, `read`, `text`,
+> **Status rilis (1.0.0):** semua perintah aktif: `doctor`, `inspect`, `read`, `text`,
 > `tables`, `metadata`, `outline`, `images`, `pages`/`ocr` (khusus PDF), dan `batch` (banyak
 > file/folder/glob → bundle `<out>/<slug>/` + `manifest.json` terurut; `--tasks`, `--jobs N`,
 > `--resume`, `--recursive`, `--fail-fast`; exit 4 bila sebagian gagal). Untuk DOCX: `inspect`
@@ -191,7 +191,7 @@ doreader read "scan.pdf" --out "scan-out" --ocr auto --lang id+en
 doreader ocr "scan.pdf" --pages 1-3 --lang id+en --out "scan-out" --format json
 
 # PDF terenkripsi (password hanya lewat flag, jangan pernah ditulis ulang)
-doreader text "rahasia.pdf" --password "…" --format json
+doreader text "rahasia.pdf" --password "PASSWORD_ANDA" --format json
 ```
 
 ## Aturan sitasi

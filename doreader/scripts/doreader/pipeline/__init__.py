@@ -1,1 +1,1 @@
-"""Document bundles and batch pipeline: bundle.py, batch.py, manifest.py (epic E7)."""
+"""Document bundles and batch pipeline: bundle.py, batch.py, manifest.py."""

@@ -1,10 +1,10 @@
 # Referensi perintah `doreader`
 
-> Status: **E8 (integrasi agent: aktivasi otomatis, SKILL.md & references)**. Semua perintah
-> aktif: `doctor`, `inspect`, `read`, `text`, `tables`, `metadata`, `outline`, `images`,
-> `pages`, `ocr`, dan `batch`. Untuk DOCX, `pages`/`ocr` khusus PDF; `read --images` dan
-> `--ocr-images` aktif. Semua perintah mendukung `--format md|json` (default `md`); `tables`
-> juga `csv`. Panduan instalasi skill: lihat bagian "Skrip instalasi" di akhir dokumen ini.
+> Semua perintah aktif: `doctor`, `inspect`, `read`, `text`, `tables`, `metadata`, `outline`,
+> `images`, `pages`, `ocr`, dan `batch`. Untuk DOCX, `pages`/`ocr` khusus PDF; `read --images`
+> dan `--ocr-images` aktif. Semua perintah mendukung `--format md|json` (default `md`);
+> `tables` juga `csv`. Panduan instalasi skill: lihat bagian "Skrip instalasi" di akhir
+> dokumen ini.
 
 ## Konvensi umum
 
@@ -34,7 +34,7 @@ Tidak pernah gagal hanya karena OCR belum terpasang.
 
 ## `doreader inspect <path...>`
 
-**Aktif di E1/E2/E5.** Mendeteksi format nyata dari magic bytes (`%PDF`, ZIP/OOXML, OLE) — bukan
+Mendeteksi format nyata dari magic bytes (`%PDF`, ZIP/OOXML, OLE) — bukan
 dari ekstensi — plus ukuran byte dan SHA-256. Untuk PDF, menambah ringkasan struktur:
 
 | Field PDF | Keterangan |
@@ -52,7 +52,7 @@ dari ekstensi — plus ukuran byte dan SHA-256. Untuk PDF, menambah ringkasan st
 | `metadata` | Ringkasan: `title`, `author`, `subject`, `keywords`, `creator`, `producer`, `created`, `modified` |
 | `recommended` | `read` \| `ocr` \| `password` |
 
-Untuk DOCX (E5), `inspect` memvalidasi paket OOXML dan menambah struktur berikut (tanpa field
+Untuk DOCX, `inspect` memvalidasi paket OOXML dan menambah struktur berikut (tanpa field
 PDF seperti `text_layer`/`pages_without_text`):
 
 | Field DOCX | Keterangan |
@@ -80,7 +80,7 @@ PDF seperti `text_layer`/`pages_without_text`):
 
 ## `doreader read <file>`
 
-**Aktif di E4 untuk PDF dan E5 untuk DOCX.** Pipeline satu perintah: teks → OCR (bila perlu,
+Pipeline satu perintah: teks → OCR (bila perlu,
 PDF) → metadata → tabel → (opsional) gambar → bundle di `--out DIR` (default
 `<temp>/doreader/<slug>`).
 
@@ -117,7 +117,7 @@ serta `ocr.json` + `.ocr-cache.json` (hanya bila pipeline OCR dijalankan).
 - Bila `--max-chars` memotong: `data.truncated: true`, `data.text` berisi penanda
   `[... terpotong: …]` + saran `doreader text … --pages …`; `content.md` di disk selalu
   lengkap (tidak terpotong).
-- **OCR (E4):** `--ocr auto` hanya memproses halaman `text_layer` `none`/`partial`; bila
+- **OCR:** `--ocr auto` hanya memproses halaman `text_layer` `none`/`partial`; bila
   semua halaman bertext-layer penuh, backend tidak diprobe dan tidak ada `ocr.json`/penanda
   sumber. `--ocr force` meng-OCR semua halaman terpilih dan mengabaikan cache. `--ocr never`
   tidak pernah memilih/mengimpor/memanggil backend dan tidak membuat `ocr.json`/cache; halaman
@@ -130,7 +130,7 @@ serta `ocr.json` + `.ocr-cache.json` (hanya bila pipeline OCR dijalankan).
   text-layer + warning berisi `pip install -r requirements-ocr.txt` (bukan exit 5).
 - PDF terenkripsi, rusak total → exit 3; halaman di luar jangkauan/argumen salah → exit 2.
   `--password` tidak pernah ditulis ke manifest/log.
-- **DOCX (E5):** menulis `content.md`, `meta.json`, `manifest.json`, dan (bila `--tables`)
+- **DOCX:** menulis `content.md`, `meta.json`, `manifest.json`, dan (bila `--tables`)
   `tables/tables.json` + `tables/table-NNN.csv`. `content.md` memuat `<!-- section: N -->`,
   `<!-- header: default|first|even -->` … `<!-- /header -->`,
   `<!-- footer: default|first|even -->` … `<!-- /footer -->`, heading Markdown, daftar,
@@ -158,7 +158,7 @@ serta `ocr.json` + `.ocr-cache.json` (hanya bila pipeline OCR dijalankan).
 
 ## `doreader text <file>`
 
-**Aktif di E2 untuk PDF dan E5 untuk DOCX.** PDF: teks berurutan dengan penanda
+PDF: teks berurutan dengan penanda
 `<!-- page: N -->` … `<!-- /page -->`. Urutan baca memakai XY-cut rekursif (kolom dibaca
 kolom-per-kolom; header/footer lebar tetap di luar kolom). Normalisasi Unicode: ligatur
 (`ﬁ`→`fi`, `ﬂ`→`fl`, `ﬃ`→`ffi`, …), spasi tak biasa (NBSP/en/em space/ideographic) → spasi
@@ -179,7 +179,7 @@ biasa, zero-width/soft hyphen dibuang, NFC.
 - Bila `--max-chars` memotong: `data.truncated: true`, `data.text` memuat penanda
   `[... terpotong: menampilkan K dari T karakter. …]`, `warnings` dan `next` memuat perintah
   `doreader text "…" --pages … --max-chars N` untuk melanjutkan.
-- **DOCX (E5):** body ditelusuri berurutan sehingga paragraf, tabel, gambar, dan text box
+- **DOCX:** body ditelusuri berurutan sehingga paragraf, tabel, gambar, dan text box
   (`w:txbxContent`) muncul di posisi aslinya. Heading dari style/`outlineLvl` menjadi
   `#`…`######`, daftar bullet (`- `) / bernomor (`1. `) dengan indentasi dua spasi per level,
   bold `**…**`, italic `*…*`, keduanya `***…***`, hyperlink `[teks](url)` atau `#anchor`,
@@ -198,7 +198,7 @@ biasa, zero-width/soft hyphen dibuang, NFC.
 
 ## `doreader tables <file>`
 
-**Aktif di E3 untuk PDF (pdfplumber) dan E5 untuk DOCX.** Mengekstrak tabel per
+Mengekstrak tabel per
 halaman/section ke CSV + `tables.json` + Markdown inline. `--out DIR` menulis artefak ke
 `DIR/tables/` (`tables.json` + `table-001.csv`, `table-002.csv`, …; default
 `<temp>/doreader/<slug>/tables/`).
@@ -225,7 +225,7 @@ halaman/section ke CSV + `tables.json` + Markdown inline. `--out DIR` menulis ar
 - **Tidak ada tabel** (FR-22): exit 0, status `ok`, `count: 0`, `tables: []`,
   `tables.json` tetap ditulis, warning menyebut "tidak ada tabel" + saran perintah
   `doreader pages "<file>" --pages … --dpi 150 --out …`; `next` berisi saran itu.
-- **DOCX (E5):** setiap tabel menjadi `table-NNN.csv` (CSV `\n`, UTF-8) + entri di
+- **DOCX:** setiap tabel menjadi `table-NNN.csv` (CSV `\n`, UTF-8) + entri di
   `tables.json`. `data.tables[]`/`tables.json.tables[]` berisi `{index, section, paragraph,
   anchor: {section, paragraph, cell_path}, rows, cols, file, header_row, header_rows,
   merged, merged_cells, nested, parent, cell, path}`. `paragraph` adalah indeks paragraf body
@@ -246,7 +246,7 @@ halaman/section ke CSV + `tables.json` + Markdown inline. `--out DIR` menulis ar
 
 ## `doreader metadata <file>`
 
-**Aktif di E2 untuk PDF dan E5 untuk DOCX.** Metadata PDF core (Info dict) + XMP.
+Metadata PDF core (Info dict) + XMP.
 
 | Opsi | Default | Keterangan |
 |---|---|---|
@@ -260,7 +260,7 @@ Field JSON: `format`, `pdf_version`, `pages`, `encrypted`, `title`, `author`, `s
 mentah atau `null`), `xmp_fields` (field umum hasil parsing best-effort). Title/author/
 subject/keywords jatuh ke nilai XMP bila Info dict kosong.
 
-**DOCX (E5):** field JSON: `format: "docx"`, `title`, `subject`, `creator`, `keywords`,
+**DOCX:** field JSON: `format: "docx"`, `title`, `subject`, `creator`, `keywords`,
 `created`, `modified`, `last_modified_by`, `revision`, `company`, `application`,
 `app_version`, `category`, `description`, `content_status`, `last_printed`, `core`
 (seluruh core props), `app` (extended/app props: company, application, app_version, pages,
@@ -270,7 +270,7 @@ atau string tanggal). Field yang tidak ada bernilai `null`; `custom` kosong `{}`
 
 ## `doreader outline <file>`
 
-**Aktif di E2 untuk PDF dan E5 untuk DOCX.** PDF: daftar bookmark.
+PDF: daftar bookmark.
 
 | Opsi | Default | Keterangan |
 |---|---|---|
@@ -281,14 +281,14 @@ Field JSON: `format`, `pages`, `has_outline`, `count`, `outline: [{level, title,
 (page `null` bila target di luar jangkauan). PDF tanpa bookmark → status `ok`, daftar kosong,
 `next` berisi saran `doreader text`.
 
-**DOCX (E5):** heading dideteksi dari style heading (termasuk pewarisan `basedOn`) atau
+**DOCX:** heading dideteksi dari style heading (termasuk pewarisan `basedOn`) atau
 `w:outlineLvl`; field JSON: `format: "docx"`, `sections`, `has_outline`, `count`,
 `outline: [{level, title}]` (level 1–6). DOCX tanpa heading → status `ok`, daftar kosong,
 `next` berisi saran `doreader text`.
 
 ## `doreader images <file>`
 
-**Aktif di E3 untuk PDF dan E6 untuk DOCX.** Mengekstrak gambar tertanam ke `DIR/images/`
+Mengekstrak gambar tertanam ke `DIR/images/`
 (`image-001.<ext>`, `image-002.<ext>`, …) + `DIR/images/images.json`
 (default `<temp>/doreader/<slug>/images/`).
 
@@ -297,7 +297,7 @@ Field JSON: `format`, `pages`, `has_outline`, `count`, `outline: [{level, title,
 | `--pages RANGE` | semua | Rentang halaman (khusus PDF; DOCX → exit 2) |
 | `--out DIR` | temp | Folder output; artefak di `DIR/images/` |
 | `--password PW` | – | Password PDF terenkripsi |
-| `--ocr-images` | nonaktif | OCR teks pada gambar via backend E4 (DOCX; PDF belum aktif → warning) |
+| `--ocr-images` | nonaktif | OCR teks pada gambar via backend OCR (DOCX; PDF belum aktif → warning) |
 | `--lang LANGS` | `id+en` | Bahasa OCR (`id`, `en`, `id+en`, alias `ind`/`eng`) |
 
 - **PDF:** format asli dipertahankan bila memungkinkan (`ext` dari PyMuPDF, fallback Pillow,
@@ -305,7 +305,7 @@ Field JSON: `format`, `pages`, `has_outline`, `count`, `outline: [{level, title,
   identik hanya ditulis sekali, semua halaman asal dicatat di `pages[]`. `images.json`:
   `schema_version`, `format: "pdf"`, `pages_total`, `pages`, `count`, `images[]` dengan
   `{index, file, format, width, height, size_bytes, sha256, page, pages, xrefs, path}`.
-- **DOCX (E6):** menelusuri body, tabel (termasuk sel bersarang), header/footer, dan text box
+- **DOCX:** menelusuri body, tabel (termasuk sel bersarang), header/footer, dan text box
   berurutan. Nama file selalu deterministik `image-NNN.<ext>` (tidak memakai nama internal
   paket); format asli dipertahankan, dedupe SHA-256 – duplikat menunjuk `file`/`path` yang
   sama dan mencatat anchor + alt masing-masing di `occurrences[]`. `images.json`:
@@ -317,7 +317,7 @@ Field JSON: `format`, `pages`, `has_outline`, `count`, `outline: [{level, title,
   (`{type, anchor, name, alt, prog_id?, part?}`) dan ditandai di teks; tidak diekstrak atau
   dieksekusi. Gambar EMF/WMF tetap diekstrak dengan format asli + warning bahwa format tidak
   didukung untuk pratinjau/OCR.
-- **`--ocr-images` (FR-53):** menjalankan backend OCR E4 pada gambar DOCX (EMF/WMF dilewati)
+- **`--ocr-images` (FR-53):** menjalankan backend OCR pada gambar DOCX (EMF/WMF dilewati)
   dan mengisi `images[].text`, `images[].ocr` (`{text, confidence, backend, lang}`),
   `occurrences[].text`, serta `data.ocr` (`{enabled, available, backend, lang, languages}`).
   Tanpa backend: exit 0 + warning + `next: ["pip install -r requirements-ocr.txt"]`; kegagalan
@@ -331,7 +331,7 @@ Field JSON: `format`, `pages`, `has_outline`, `count`, `outline: [{level, title,
 
 ## `doreader pages <file>`
 
-**Aktif di E3 untuk PDF** (DOCX → exit 5; khusus PDF). Merender halaman PDF terpilih ke PNG
+Khusus PDF (DOCX → exit 5). Merender halaman PDF terpilih ke PNG
 agar bisa dibaca visual oleh agent. File `page-NNN.png` ditulis langsung ke `--out DIR`
 (default `<temp>/doreader/<slug>/pages/`).
 
@@ -351,7 +351,7 @@ agar bisa dibaca visual oleh agent. File `page-NNN.png` ditulis langsung ke `--o
 
 ## `doreader ocr <file>`
 
-**Aktif di E4 untuk PDF** (khusus PDF; DOCX → exit 5). OCR lokal halaman scan/hybrid dengan
+Khusus PDF (DOCX → exit 5). OCR lokal halaman scan/hybrid dengan
 backend RapidOCR (default) atau Tesseract (opsional); hasil di `ocr.json` (teks, confidence,
 sumber, backend, bahasa per halaman) + Markdown berpenanda halaman/sumber di stdout.
 

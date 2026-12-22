@@ -1,7 +1,7 @@
 """Command-line interface for doreader.
 
 stdout always carries the command result (Markdown or JSON envelope);
-diagnostic logs go to stderr. Exit codes follow PRD Bagian 6.5.
+diagnostic logs go to stderr. Exit codes follow the output contract.
 """
 
 from __future__ import annotations

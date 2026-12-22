@@ -1,6 +1,6 @@
 """Output contract for doreader: exit codes, structured errors, envelopes.
 
-See PRD Bagian 6.5 and ``references/output-schema.md``.
+See ``references/output-schema.md``.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ COMMAND_NAMES: tuple[str, ...] = (
 
 
 class ExitCode(IntEnum):
-    """Process exit codes (PRD Bagian 6.5)."""
+    """Process exit codes."""
 
     OK = 0
     UNEXPECTED = 1

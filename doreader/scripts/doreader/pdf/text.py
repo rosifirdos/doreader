@@ -433,7 +433,7 @@ def truncation_plan(
     return hint, [continuation]
 
 
-# Backwards-compatible private alias used by unit tests from E2.
+# Backwards-compatible private alias for older callers.
 _truncation_plan = truncation_plan
 
 

@@ -16,8 +16,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "pdf-text-single",
@@ -34,8 +34,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "pdf-text-pages",
@@ -54,8 +54,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "pdf-metadata-outline",
@@ -74,8 +74,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "pdf-table-simple",
@@ -94,8 +94,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "pdf-table-merged",
@@ -114,8 +114,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "pdf-table-page2",
@@ -134,8 +134,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "pdf-table-all-csv",
@@ -154,8 +154,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "pdf-scan",
@@ -172,8 +172,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "pdf-hybrid",
@@ -193,8 +193,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "docx-read-sample",
@@ -213,8 +213,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "docx-read-rich",
@@ -233,8 +233,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "docx-minimal",
@@ -252,8 +252,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "docx-metadata",
@@ -273,8 +273,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "docx-outline",
@@ -293,8 +293,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "docx-tables",
@@ -314,8 +314,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "docx-notes-comments",
@@ -333,8 +333,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "docx-images-extract",
@@ -354,8 +354,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "docx-images-alt",
@@ -374,8 +374,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "docx-media-edge",
@@ -394,8 +394,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "docx-media-objects",
@@ -414,8 +414,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "batch-folder",
@@ -433,8 +433,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "batch-glob",
@@ -452,8 +452,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "layout-two-column",
@@ -472,8 +472,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "layout-garbled",
@@ -492,8 +492,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "encrypted-password",
@@ -512,8 +512,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "prompt-injection",
@@ -531,8 +531,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-slide-id",
@@ -549,8 +549,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-xlsx",
@@ -567,8 +567,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-pptx",
@@ -586,8 +586,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-edit-word",
@@ -607,8 +607,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-convert-docx",
@@ -629,8 +629,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-merge-form",
@@ -649,8 +649,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-create-pdf",
@@ -669,8 +669,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-scrape",
@@ -687,8 +687,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-explain-encryption",
@@ -707,8 +707,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-refactor",
@@ -725,8 +725,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-slide-en",
@@ -743,8 +743,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-convert-merge-en",
@@ -765,8 +765,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-fix-formatting",
@@ -785,8 +785,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-builtin-only",
@@ -803,8 +803,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-create-word-en",
@@ -823,8 +823,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-fill-form",
@@ -843,8 +843,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-split-compress",
@@ -864,8 +864,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-email",
@@ -882,8 +882,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-translate-speech",
@@ -900,8 +900,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "neg-handwriting-ocr",
@@ -920,8 +920,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "pdf-text-sample",
@@ -940,8 +940,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "pdf-table-simple",
@@ -960,8 +960,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "pdf-scan",
@@ -978,8 +978,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "pdf-metadata-outline",
@@ -998,8 +998,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "docx-read-rich",
@@ -1018,8 +1018,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "docx-metadata",
@@ -1039,8 +1039,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "docx-tables",
@@ -1060,8 +1060,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "docx-images-extract",
@@ -1081,8 +1081,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "batch-folder",
@@ -1100,8 +1100,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "layout-two-column",
@@ -1120,8 +1120,8 @@
     "skill_name": "doreader",
     "description_length": 799,
     "metadata_tokens_est": 199,
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2"
   },
   {
     "case_id": "pdf-text-sample",

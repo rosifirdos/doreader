@@ -1,4 +1,4 @@
-"""Pluggable OCR backends: RapidOCR (default), Tesseract (optional) (epic E4)."""
+"""Pluggable OCR backends: RapidOCR (default), Tesseract (optional)."""
 
 from .base import (
     DEFAULT_OCR_DPI,

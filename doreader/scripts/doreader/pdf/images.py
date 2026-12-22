@@ -310,7 +310,7 @@ def run_images_command(
     ocr_images: bool,
     password: str | None = None,
 ) -> CommandOutput:
-    """Handler for ``doreader images <file>`` (PDF; DOCX in E6)."""
+    """Handler for ``doreader images <file>``."""
 
     result = extract_pdf_images(detection, pages_spec=pages_spec, password=password)
     warnings: list[str] = []

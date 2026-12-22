@@ -5,8 +5,8 @@
   "description": "Deterministic skill-policy agent replay: selector reads real SKILL.md/triggers.md metadata and executes the real doreader CLI on synthetic fixtures. No LLM/network is used.",
   "skill": {
     "name": "doreader",
-    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
-    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad",
+    "skill_md_sha256": "3aa7d10401a51c8feb520651596781ae5b23544a3b2c6dd1220637cd65087220",
+    "triggers_md_sha256": "4e2f60703d2e7206bd491c643f85753859ff0e29371dd33733ff3c2ba9b5d6a2",
     "description_length": 799,
     "metadata_tokens_est": 199
   },

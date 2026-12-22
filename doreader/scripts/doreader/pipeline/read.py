@@ -1,7 +1,7 @@
 """Shared single-document ``read`` pipeline used by both ``read`` and ``batch``.
 
 Keeping one entry point here guarantees that a batch bundle is produced by the
-exact same code path as ``doreader read`` (single source of truth, E7).
+exact same code path as ``doreader read`` (single source of truth).
 """
 
 from __future__ import annotations

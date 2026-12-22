@@ -16,7 +16,7 @@ PARTIAL_TEXT_CHAR_LIMIT = 120
 # An image covering at least this fraction of the page counts as page-sized.
 LARGE_IMAGE_COVERAGE = 0.6
 
-# Thresholds for the garbled-text heuristic (PRD FR-15).
+# Thresholds for the garbled-text heuristic (FR-15).
 MIN_GARBLED_SAMPLE = 24
 INVALID_RATIO_THRESHOLD = 0.15
 MOJIBAKE_HITS_THRESHOLD = 3

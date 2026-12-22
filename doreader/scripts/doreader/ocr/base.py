@@ -1,4 +1,4 @@
-"""Pluggable OCR backend interface and language-code helpers (epic E4).
+"""Pluggable OCR backend interface and language-code helpers.
 
 Setiap backend OCR mengimplementasikan tiga metode:
 

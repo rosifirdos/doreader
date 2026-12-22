@@ -1,4 +1,4 @@
-"""Batch pipeline: discover inputs, process bundles, write manifest (E7).
+"""Batch pipeline: discover inputs, process bundles, write manifest.
 
 The per-document work always goes through :func:`pipeline.read.run_read_pipeline`,
 the same function behind ``doreader read``, so a batch bundle is identical to a
@@ -596,7 +596,7 @@ def run_batch_command(
     fail_fast: bool = False,
     lang: str = "id+en",
 ) -> CommandOutput:
-    """Handler for ``doreader batch <inputs...>`` (E7)."""
+    """Handler for ``doreader batch <inputs...>``."""
 
     if not isinstance(jobs, int) or jobs < 1:
         raise UsageError(

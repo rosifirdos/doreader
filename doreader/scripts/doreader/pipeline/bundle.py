@@ -152,9 +152,9 @@ def run_read_command(
     metadata_enabled: bool = True,
     content_enabled: bool = True,
 ) -> CommandOutput:
-    """Handler for ``doreader read <file>`` (PDF pipeline for E3/E4).
+    """Handler for ``doreader read <file>`` (PDF pipeline).
 
-    ``metadata_enabled``/``content_enabled`` let the batch pipeline (E7) request
+    ``metadata_enabled``/``content_enabled`` let the batch pipeline request
     only the artifacts selected through ``--tasks`` while reusing this same code.
     """
 
@@ -197,7 +197,7 @@ def run_read_command(
         _add_unique(warnings, "PDF rusak ringan terdeteksi dan dipulihkan otomatis.")
 
     # ------------------------------------------------------------------
-    # OCR (E4): auto = halaman partial/none, force = semua halaman, never = tidak sama sekali
+    # OCR: auto = halaman partial/none, force = semua halaman, never = tidak sama sekali
     # ------------------------------------------------------------------
     ocr_entries: dict[int, OcrPageResult] = {}
     ordered_ocr_entries: list[OcrPageResult] = []

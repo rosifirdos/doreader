@@ -1,7 +1,7 @@
 # Skema output `doreader`
 
-Dokumen ini menjelaskan kontrak output. Skema JSON mesin untuk envelope ada di
-`tests/schema/envelope.schema.json` pada repo pengembangan.
+Dokumen ini menjelaskan kontrak output untuk semua perintah `doreader`, termasuk bentuk
+envelope JSON dan artefak yang ditulis ke folder output.
 
 ## Envelope JSON (semua perintah `--format json`)
 
@@ -88,7 +88,7 @@ terpasang; kekurangan dilaporkan lewat `warnings` dan `next`. Bila backend usabl
 
 ## Payload `inspect`
 
-Satu path PDF (field deteksi E1 + struktur PDF E2):
+Satu path PDF:
 
 ```json
 {
@@ -134,7 +134,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
   garbled), `password` (PDF terkunci; `text_layer` dan `has_outline` bernilai `null`).
 - `next` berisi perintah sesuai rekomendasi; untuk `ocr`:
   `doreader read "<path>" --out <default-out> --ocr auto --lang id+en`.
-- DOCX (E5): field deteksi E1 digabung dengan struktur DOCX:
+- DOCX: field deteksi umum digabung dengan struktur DOCX:
   `sections`, `paragraphs`, `tables`, `images`, `headers`, `footers`,
   `headers_footers: {headers, footers}`, `has_headers`, `has_footers`,
   `footnotes`, `endnotes`, `comments`, `has_comments`,
@@ -144,7 +144,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 - Beberapa path: `{ "files": [ ... ], "total": 3, "supported": 2, "failed": 1 }` dengan status
   `partial` dan exit 4 bila ada kegagalan; item PDF/DOCX yang gagal memuat `error`.
 
-## Payload `text` (PDF, E2)
+## Payload `text` (PDF)
 
 ```json
 {
@@ -165,7 +165,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 - Bila `truncated: true`, `chars_returned` = `--max-chars` dan `text` diakhiri penanda
   `[... terpotong: menampilkan K dari T karakter. …]` yang memuat perintah lanjutan `--pages`.
 
-## Payload `metadata` (PDF, E2)
+## Payload `metadata` (PDF)
 
 ```json
 {
@@ -177,7 +177,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
   "author": "Tim Riset",
   "subject": "Ringkasan Keuangan",
   "keywords": "laporan, keuangan, 2026",
-  "creator": "doreader-fixture",
+  "creator": "doreader",
   "producer": "PyMuPDF",
   "creation_date": "D:20260115103000+07'00'",
   "mod_date": "D:20260220120000Z",
@@ -204,7 +204,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 - Field yang tidak ada bernilai `null`; `xmp` `null` bila dokumen tidak punya XMP.
 - `title`/`author`/`subject`/`keywords` memakai Info dict, fallback ke `xmp_fields`.
 
-## Payload `outline` (PDF, E2)
+## Payload `outline` (PDF)
 
 ```json
 {
@@ -224,7 +224,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 - Tanpa bookmark: `has_outline: false`, `count: 0`, `outline: []`, status `ok`, `next` berisi
   saran `doreader text "…" --format md`.
 
-## Payload `tables` (PDF, E3)
+## Payload `tables` (PDF)
 
 ```json
 {
@@ -262,7 +262,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 - Format `md`: ringkasan + tabel Markdown inline + path CSV. Format `csv`: baris CSV tabel
   (multi-tabel dipisah baris kosong). Format `json`: envelope di atas.
 
-## Payload `pages` (PDF, E3)
+## Payload `pages` (PDF)
 
 ```json
 {
@@ -288,7 +288,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
   `page-NNN.png`; `--dpi` default 150, rentang valid 36–600.
 - Semua `path` absolut; file PNG valid dan dapat dibuka Pillow.
 
-## Payload `images` (PDF, E3)
+## Payload `images` (PDF)
 
 ```json
 {
@@ -324,7 +324,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 - Batas: 50 MiB per gambar, 500 gambar unik (kelebihan dilewati + warning).
   `--ocr-images` belum aktif untuk PDF: memberi warning dan gambar tetap diekstrak tanpa OCR.
 
-## Payload `images` (DOCX, E6)
+## Payload `images` (DOCX)
 
 ```json
 {
@@ -411,7 +411,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
   tidak diambil (tanpa akses jaringan). DOCX tanpa gambar → `count: 0`, `images_json: null`,
   folder `images/` tidak dibuat. `--pages` pada DOCX → exit 2.
 
-## Payload `ocr` (PDF, E4)
+## Payload `ocr` (PDF)
 
 ```json
 {
@@ -455,7 +455,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
   bahasa + backend. `--force` mengabaikan cache. Run kedua menandai `cached: true` dan
   mengisi `cached_pages`.
 
-## Payload `read` (PDF, E4)
+## Payload `read` (PDF)
 
 ```json
 {
@@ -515,7 +515,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 - `ocr.json` pada `read`: bentuk sama dengan `ocr` command, dengan `command: "read"`,
   `ocr_mode`, dan `pages_selected` = seluruh halaman terpilih (termasuk `text-layer`).
 
-## Payload DOCX (E5)
+## Payload DOCX
 
 ### `text` (DOCX)
 
@@ -665,7 +665,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 {
   "format": "docx",
   "title": "Laporan Lengkap Sintetis",
-  "subject": "Uji Epic E5",
+  "subject": "Laporan Sintetis",
   "creator": "Tim Doreader",
   "keywords": "laporan, uji, docx",
   "created": "2026-01-12T09:00:00Z",
@@ -676,7 +676,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
   "application": "Microsoft Macintosh Word",
   "app_version": "16.0000",
   "category": "Pengujian",
-  "description": "Fixture DOCX lengkap untuk pengujian E5.",
+  "description": "Dokumen DOCX sintetis untuk pengujian.",
   "content_status": null,
   "last_printed": null,
   "core": { "title": "…", "subject": "…", "creator": "…", "keywords": "…", "description": "…", "category": "…", "created": "…", "modified": "…", "last_modified_by": "…", "revision": "3", "last_printed": null, "content_status": null },
@@ -756,7 +756,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
   `[Tabel N → tables/table-NNN.csv]` (atau tabel Markdown inline bila `--no-tables`),
   `Footnote [^1]`, dan komentar. `data.text` dibatasi `--max-chars`; `content.md` selalu
   lengkap.
-- **Gambar (E6):** tanpa `--images`, gambar tetap `[Gambar: alt]`, `counts.images: 0`,
+- **Gambar:** tanpa `--images`, gambar tetap `[Gambar: alt]`, `counts.images: 0`,
   `outputs.images: []`, `outputs.images_json: null`, `images: []`, dan folder `images/`
   tidak dibuat. Dengan `--images`, setiap kemunculan ditulis inline
   `![alt](images/image-NNN.ext)` di posisi aslinya (gambar di dalam sel tabel ditandai
@@ -775,7 +775,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 - Tanpa tabel/gambar/header: sukses, `tables: []`, `counts` bernilai 0, tanpa warning.
   `--pages` pada DOCX → exit 2.
 
-## Payload `batch` (E7)
+## Payload `batch`
 
 `--format json` mengembalikan envelope dengan `source: null` dan `data` = isi
 `<out>/manifest.json` yang sama persis. `--format md` mencetak ringkasan + baris status per file.
@@ -877,7 +877,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
   memproses ulang entri `failed`/`skipped`/baru; bila `tasks` berbeda atau manifest lama tidak
   valid, semua diproses ulang + warning di `warnings`.
 
-## Struktur bundle (E4/E6/E7: `read` PDF & DOCX, `batch`)
+## Struktur bundle (`read` PDF & DOCX, `batch`)
 
 ```
 <out>/                          # untuk read: bundle itu sendiri; untuk batch: root output

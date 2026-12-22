@@ -1,4 +1,4 @@
-"""DOCX embedded image extraction, dedupe, anchors, OCR and manifest (E6, FR-50..54/68)."""
+"""DOCX embedded image extraction, dedupe, anchors, OCR and manifest (FR-50..54/68)."""
 
 from __future__ import annotations
 
