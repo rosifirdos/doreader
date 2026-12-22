@@ -3,24 +3,24 @@
 Agent Skill + Python CLI untuk membaca, mengekstrak, dan mengubah dokumen **PDF** dan **DOCX**
 menjadi teks, tabel, metadata, gambar, dan bundle terstruktur — tanpa menulis skrip ad-hoc.
 
-> Status: **E6 (DOCX gambar & media)** - untuk PDF sudah aktif: `doctor`, `inspect`, `read`
-> (bundle `content.md`, `meta.json`, `tables/`, `manifest.json`, opsional `images/` dan
-> `ocr.json`), `text`, `tables` (CSV + `tables.json` + Markdown, deteksi sel gabungan),
-> `metadata`, `outline`, `images` (dedupe sha256 + `images.json`), `pages` (render PNG
-> `--dpi`), dan `ocr` (RapidOCR default / Tesseract opsional, bahasa `id`/`en`/`id+en`,
-> cache `.ocr-cache.json`). Untuk DOCX sudah aktif: `inspect` (validasi OOXML, hitungan
-> section/paragraf/tabel/gambar/header-footer/footnote/endnote/komentar, ringkasan metadata),
-> `read` (bundle `content.md`, `meta.json`, `tables/`, `manifest.json` dengan penanda section/
-> header/footer, tabel, catatan kaki/akhir, komentar; `--images` mengekstrak gambar + rujukan
-> inline), `text` (heading, daftar bertingkat, hyperlink, bold/italic, text box, page break,
+> Status: **E7 (batch & pipeline reproducible)** — semua perintah aktif. PDF: `doctor`,
+> `inspect`, `read` (bundle `content.md`, `meta.json`, `tables/`, `manifest.json`, opsional
+> `images/` dan `ocr.json`), `text`, `tables` (CSV + `tables.json` + Markdown, deteksi sel
+> gabungan), `metadata`, `outline`, `images` (dedupe sha256 + `images.json`), `pages` (render
+> PNG `--dpi`), `ocr` (RapidOCR default / Tesseract opsional, bahasa `id`/`en`/`id+en`, cache
+> `.ocr-cache.json`), dan `batch`. DOCX: `inspect` (validasi OOXML, hitungan section/paragraf/
+> tabel/gambar/header-footer/footnote/endnote/komentar, metadata), `read` (bundle dengan
+> penanda section/header/footer, tabel, catatan, komentar; `--images` + `--ocr-images`),
+> `text` (heading, daftar bertingkat, hyperlink, bold/italic, text box, page break,
 > `--tracked-changes final|all`), `tables` (CSV + JSON, sel gabungan, `tblHeader`, anchor,
-> tabel bersarang), `metadata` (core + app + custom), `outline`, dan `images` (dedupe sha256,
-> anchor + alt, `--ocr-images`, penandaan OLE/chart/SmartArt tanpa eksekusi, warning EMF/WMF).
-> Termasuk `--pages` (PDF), `--password` (PDF),
-> `--ocr auto|force|never`, auto-repair PDF rusak ringan, deteksi teks garbled, `--max-chars`,
-> fallback visual `pages`, serta error terstruktur exit 3 untuk `.doc` legacy/terenkripsi/
-> rusak/non-DOCX. `pages`/`ocr` DOCX, dan `batch` (E7) masih mengembalikan error terstruktur
-> (exit 5) sampai epic berikutnya selesai.
+> tabel bersarang), `metadata` (core + app + custom), `outline`, `images` (dedupe sha256,
+> anchor + alt, `--ocr-images`, penandaan OLE/chart/SmartArt tanpa eksekusi, warning EMF/WMF),
+> dan `batch`. Termasuk `--pages`/`--password` (PDF), `--ocr auto|force|never`, auto-repair PDF
+> rusak ringan, deteksi teks garbled, `--max-chars`, fallback visual `pages`, error terstruktur
+> exit 3 untuk `.doc` legacy/terenkripsi/rusak/non-DOCX, serta `batch` untuk banyak file/folder/
+> glob → bundle per slug + `manifest.json` terurut (`--tasks`, `--jobs N`, `--resume`,
+> `--recursive`, `--fail-fast`, exit 4 bila sebagian gagal). `pages`/`ocr` khusus PDF (exit 5
+> pada DOCX).
 
 ## Quickstart
 
@@ -63,6 +63,10 @@ python doreader/scripts/doreader.py tables proposal.docx --out proposal-out --fo
 python doreader/scripts/doreader.py metadata proposal.docx --format json
 python doreader/scripts/doreader.py outline proposal.docx --format json
 python doreader/scripts/doreader.py text proposal.docx --tracked-changes all --format md
+
+# 10. Banyak file/folder/glob → bundle per file + manifest (resume & paralel)
+python doreader/scripts/doreader.py batch ./docs --recursive --out ./out/batch --tasks text,tables,metadata --jobs 4 --format json
+python doreader/scripts/doreader.py batch ./docs --recursive --out ./out/batch --resume --format json
 ```
 
 Atau pasang sebagai paket Python agar tersedia perintah `doreader`:

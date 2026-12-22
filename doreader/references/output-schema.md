@@ -770,17 +770,121 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 - Tanpa tabel/gambar/header: sukses, `tables: []`, `counts` bernilai 0, tanpa warning.
   `--pages` pada DOCX → exit 2.
 
-## Struktur bundle (E4/E6: `read` PDF & DOCX)
+## Payload `batch` (E7)
+
+`--format json` mengembalikan envelope dengan `source: null` dan `data` = isi
+`<out>/manifest.json` yang sama persis. `--format md` mencetak ringkasan + baris status per file.
+
+```json
+{
+  "schema_version": "1.0",
+  "command": "batch",
+  "status": "partial",
+  "out_dir": "D:\\out\\batch",
+  "manifest": "D:\\out\\batch\\manifest.json",
+  "tasks": ["text", "tables", "metadata"],
+  "totals": { "total": 4, "ok": 2, "failed": 1, "skipped": 1, "duration_ms": 2282 },
+  "summary": {
+    "total": 4, "ok": 2, "failed": 1, "skipped": 1,
+    "tasks": ["text", "tables", "metadata"], "status": "partial", "duration_ms": 2282
+  },
+  "files": [
+    {
+      "input": "D:\\docs\\corrupt.pdf",
+      "slug": "corrupt",
+      "format": "pdf",
+      "status": "failed",
+      "outputs": {},
+      "warnings": [],
+      "error": {
+        "code": 3,
+        "message": "PDF rusak dan tidak dapat dipulihkan: corrupt.pdf",
+        "hint": "Minta salinan file yang utuh …",
+        "next": ["doreader doctor"],
+        "details": { "format": "pdf", "path": "D:\\docs\\corrupt.pdf", "reason": "corrupt" }
+      },
+      "duration_ms": 561
+    },
+    {
+      "input": "D:\\docs\\notes.txt",
+      "slug": "notes",
+      "format": "text",
+      "status": "skipped",
+      "outputs": {},
+      "warnings": ["Format 'text' (teks biasa) tidak didukung; file dilewati."],
+      "error": null,
+      "duration_ms": 7
+    },
+    {
+      "input": "D:\\docs\\sample.pdf",
+      "slug": "sample-2",
+      "format": "pdf",
+      "status": "ok",
+      "outputs": {
+        "bundle": "D:\\out\\batch\\sample-2",
+        "content": "D:\\out\\batch\\sample-2\\content.md",
+        "meta": "D:\\out\\batch\\sample-2\\meta.json",
+        "manifest": "D:\\out\\batch\\sample-2\\manifest.json",
+        "tables_json": "D:\\out\\batch\\sample-2\\tables\\tables.json",
+        "tables": ["D:\\out\\batch\\sample-2\\tables\\table-001.csv"],
+        "images_json": null,
+        "images": [],
+        "ocr": null
+      },
+      "warnings": [],
+      "error": null,
+      "duration_ms": 985
+    }
+  ],
+  "errors": [
+    {
+      "input": "D:\\docs\\corrupt.pdf",
+      "slug": "corrupt",
+      "code": 3,
+      "message": "PDF rusak dan tidak dapat dipulihkan: corrupt.pdf",
+      "hint": "Minta salinan file yang utuh …",
+      "next": ["doreader doctor"],
+      "details": { "format": "pdf", "path": "D:\\docs\\corrupt.pdf", "reason": "corrupt" }
+    }
+  ],
+  "warnings": [],
+  "next": ["doreader doctor", "doreader batch … --resume --format json"]
+}
+```
+
+- `files[]` selalu terurut deterministik berdasarkan `input` (path absolut). `slug` unik &
+  deterministik; nama bentrok mendapat sufiks `-2`, `-3`, … . `format` adalah format hasil
+  deteksi isi (`pdf`/`docx`/format tak didukung seperti `text`, `empty`, `doc`); `null` bila
+  deteksi gagal.
+- `status` per file: `ok` (bundle selesai), `failed` (error terstruktur di `files[].error`),
+  `skipped` (format tak didukung, atau tidak diproses karena `--fail-fast`). `errors[]`
+  merangkum semua entri `failed` (bentuk sama dengan objek error envelope + `input`/`slug`).
+- Setiap bundle `ok` ada di `<out>/<slug>/` dan sama bentuknya dengan bundle `read` (lihat
+  bagian berikut): `manifest.json`, `meta.json`, `content.md`, `tables/`, `images/`, `ocr.json`
+  sesuai `--tasks`. `outputs` per file identik dengan `outputs` manifest `read` di bundle itu;
+  `failed`/`skipped` → `{}`.
+- `totals` = hitungan status + `duration_ms` wall-clock batch; `summary` = ringkasan yang juga
+  dicetak ke stdout (md). Field `duration_ms` (per file, totals, summary) non-deterministik dan
+  dikecualikan saat membandingkan artefak `--jobs 1` vs `--jobs N`.
+- `status` batch = `partial` bila `totals.failed > 0` (exit 4), selain itu `ok` (exit 0).
+  Batch hanya sukses sebagian tetap menulis manifest lengkap dan bundle file yang berhasil.
+- `--resume` memakai ulang entri `status: "ok"` dari manifest lama (slug & output tetap) dan
+  memproses ulang entri `failed`/`skipped`/baru; bila `tasks` berbeda atau manifest lama tidak
+  valid, semua diproses ulang + warning di `warnings`.
+
+## Struktur bundle (E4/E6/E7: `read` PDF & DOCX, `batch`)
 
 ```
-<out>/
-├── manifest.json
-├── meta.json
-├── content.md
-├── ocr.json, .ocr-cache.json              (hanya bila pipeline OCR dijalankan)
-├── tables/tables.json, table-001.csv, …
-├── images/images.json, image-001.png, …   (hanya bila --images dan ada gambar)
-└── pages/page-003.png                     (hanya bila render diminta)
+<out>/                          # untuk read: bundle itu sendiri; untuk batch: root output
+├── manifest.json               # batch: manifest batch; read: manifest bundle
+├── <slug>/                     # batch: bundle per file (bentuknya sama dengan bundle read)
+│   ├── manifest.json
+│   ├── meta.json
+│   ├── content.md
+│   ├── ocr.json, .ocr-cache.json          (hanya bila pipeline OCR dijalankan)
+│   ├── tables/tables.json, table-001.csv, …
+│   ├── images/images.json, image-001.png, … (hanya bila --tasks images / --images)
+│   └── pages/page-003.png                 (hanya bila render diminta)
 ```
 
 Penanda di `content.md`: `<!-- page: N -->` … `<!-- /page -->` (PDF), `<!-- source: text-layer -->`

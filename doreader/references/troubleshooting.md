@@ -4,7 +4,7 @@
 |---|---|---|
 | `doreader: command not found` | Paket belum dipasang | Jalankan `python "<skill-dir>/scripts/doreader.py" …` atau `pip install -e .` |
 | Exit 5: dependensi inti hilang | `pip install -r requirements.txt` belum dijalankan | Jalankan perintah dari `error.hint`; cek `doreader doctor` |
-| Exit 5: `Perintah '…' belum diimplementasikan` | `batch` (E7) atau `pages`/`ocr` pada DOCX (khusus PDF) | Untuk PDF semua perintah aktif; untuk DOCX `inspect`/`read`/`text`/`tables`/`metadata`/`outline`/`images` sudah aktif, termasuk `read --images` |
+| Exit 5: `Perintah '…' belum diimplementasikan` | `pages`/`ocr` pada DOCX (khusus PDF) | Untuk PDF semua perintah aktif; untuk DOCX `inspect`/`read`/`text`/`tables`/`metadata`/`outline`/`images` + `read --images` dan `batch` sudah aktif |
 | Exit 5: backend OCR belum terpasang (`ocr`) | `rapidocr-onnxruntime` (dan Tesseract) tidak terpasang; `DOREADER_OCR_BACKEND=none` aktif | Jalankan `pip install -r requirements-ocr.txt`, cek `doreader doctor --format json`; atau fallback `doreader pages` lalu baca PNG |
 | `read` warning "backend OCR tidak tersedia" | Halaman `none`/`partial` memerlukan OCR tetapi backend tidak ada | `read` tetap sukses dengan text-layer; pasang `requirements-ocr.txt` atau pakai `--ocr never` + `pages` |
 | `ocr` lambat / mengulang halaman sama | Cache `.ocr-cache.json` di `--out` tidak dipakai (file/parameter berubah atau `--force`, `--ocr force`) | Pastikan `--out` sama dan parameter (`--dpi`, `--lang`, backend) konsisten; hapus cache untuk memaksa ulang |
@@ -25,7 +25,9 @@
 | DOCX: `counts.images` 0 walau ada `[Gambar: …]` | `--images` tidak diberikan (default `read` tidak mengekstrak gambar) | Jalankan `read --images` atau `doreader images`; tanpa gambar `images/` tidak dibuat |
 | DOCX: warning EMF/WMF | Format gambar tidak didukung pratinjau/OCR | File asli tetap diekstrak sebagai `image-NNN.emf`/`image-NNN.wmf`; konversi ke PNG bila perlu dibaca visual |
 | Exit 2: argumen CLI tidak valid | Salah ketik opsi/path | Lihat `error.hint` dan `doreader <command> --help` |
-| Exit 4: batch sebagian | Sebagian file gagal | Baca `manifest.json`, perbaiki file gagal, jalankan ulang dengan `--resume` |
+| Exit 4: batch sebagian | Sebagian file gagal/rusak (mis. `corrupt.pdf`, PDF terenkripsi tanpa password) | Baca `manifest.json` → `errors[]`, perbaiki file gagal, jalankan ulang dengan `--resume`; file `skipped` karena format tak didukung tidak dihitung gagal |
+| Batch: file tak didukung hilang dari bundle | Format bukan PDF/DOCX (`.doc`, `.txt`, `.xlsx`, ZIP rusak/kosong) | Normal: tercatat `skipped` + warning; konversi ke PDF/DOCX lalu jalankan ulang |
+| Batch: `--resume` memproses ulang semua file | `--tasks` berbeda dari manifest lama atau manifest lama rusak | Normal + warning; samakan `--tasks` atau hapus `<out>/manifest.json` untuk mulai bersih |
 | Ekstensi tidak sesuai format | File diganti nama (mis. DOCX jadi `.pdf`) | `inspect` tetap mendeteksi format nyata dan memberi warning; percaya `format`, bukan ekstensi |
 | Pesan/karakter aneh di Windows | Terminal non-UTF-8 | CLI memaksa UTF-8; untuk pipeline gunakan `--format json` |
 | **Skill tidak terpicu / tidak terdeteksi** | Folder skill tidak berada di direktori yang dipindai agent | Salin folder `doreader/` ke `~/.config/opencode/skills/`, `~/.claude/skills/`, atau `~/.agents/skills/` (atau level proyek), lalu muat ulang sesi |

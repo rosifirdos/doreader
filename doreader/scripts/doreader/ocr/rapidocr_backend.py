@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import threading
 from typing import Any
 
 from .base import DEFAULT_OCR_LANG, OcrBackend, parse_language_spec
@@ -12,6 +13,7 @@ from .base import DEFAULT_OCR_LANG, OcrBackend, parse_language_spec
 SUPPORTED_LANGUAGES: tuple[str, ...] = ("id", "en")
 
 _ENGINE: Any | None = None
+_ENGINE_LOCK = threading.Lock()
 
 
 def _module_available() -> bool:
@@ -26,9 +28,11 @@ def _get_engine() -> Any:
 
     global _ENGINE
     if _ENGINE is None:
-        from rapidocr_onnxruntime import RapidOCR  # type: ignore[import-not-found]
+        with _ENGINE_LOCK:
+            if _ENGINE is None:
+                from rapidocr_onnxruntime import RapidOCR  # type: ignore[import-not-found]
 
-        _ENGINE = RapidOCR()
+                _ENGINE = RapidOCR()
     return _ENGINE
 
 
@@ -36,7 +40,8 @@ def reset_engine_cache() -> None:
     """Drop the cached engine instance (used by tests)."""
 
     global _ENGINE
-    _ENGINE = None
+    with _ENGINE_LOCK:
+        _ENGINE = None
 
 
 def _line_key(item: Any) -> tuple[float, float, str]:
@@ -119,7 +124,10 @@ class RapidOcrBackend(OcrBackend):
             array = np.asarray(image)
 
         engine = _get_engine()
-        raw_result, _elapse = engine(array)
+        # RapidOCR instances are not guaranteed re-entrant; serialise inference
+        # so ``batch --jobs N`` produces identical results to sequential runs.
+        with _ENGINE_LOCK:
+            raw_result, _elapse = engine(array)
         lines = [
             item
             for item in (raw_result or [])

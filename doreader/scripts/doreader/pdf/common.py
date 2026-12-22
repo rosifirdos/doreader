@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -16,26 +17,34 @@ from ..result import (
 
 _PYMUPDF: Any | None = None
 _PYMUPDF_LOADED = False
+_PYMUPDF_LOCK = threading.Lock()
 
 
 def _load_pymupdf() -> Any | None:
-    """Import PyMuPDF lazily (keeps CLI startup fast for non-PDF commands)."""
+    """Import PyMuPDF lazily (keeps CLI startup fast for non-PDF commands).
+
+    The lock makes the lazy import safe for ``batch --jobs N`` workers that may
+    load it concurrently.
+    """
 
     global _PYMUPDF, _PYMUPDF_LOADED
     if _PYMUPDF_LOADED:
         return _PYMUPDF
-    _PYMUPDF_LOADED = True
-    try:  # PyMuPDF >= 1.24 exposes ``pymupdf``; older builds expose ``fitz``.
-        import pymupdf  # type: ignore[import-not-found]
+    with _PYMUPDF_LOCK:
+        if _PYMUPDF_LOADED:
+            return _PYMUPDF
+        try:  # PyMuPDF >= 1.24 exposes ``pymupdf``; older builds expose ``fitz``.
+            import pymupdf  # type: ignore[import-not-found]
 
-        _PYMUPDF = pymupdf
-    except ImportError:  # pragma: no cover - depends on installed PyMuPDF version
-        try:
-            import fitz  # type: ignore[import-not-found]
+            _PYMUPDF = pymupdf
+        except ImportError:  # pragma: no cover - depends on installed PyMuPDF version
+            try:
+                import fitz  # type: ignore[import-not-found]
 
-            _PYMUPDF = fitz
-        except ImportError:  # pragma: no cover
-            _PYMUPDF = None
+                _PYMUPDF = fitz
+            except ImportError:  # pragma: no cover
+                _PYMUPDF = None
+        _PYMUPDF_LOADED = True
     return _PYMUPDF
 
 

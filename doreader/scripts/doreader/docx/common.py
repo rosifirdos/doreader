@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import posixpath
+import threading
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -37,21 +38,32 @@ PYTHON_DOCX_HINT = "Jalankan: pip install -r requirements.txt"
 
 _DOCX_MODULE: Any | None = None
 _DOCX_LOADED = False
+_DOCX_LOCK = threading.Lock()
+
+
+def _load_docx() -> Any | None:
+    """Import python-docx lazily, serialised for parallel batch workers."""
+
+    global _DOCX_MODULE, _DOCX_LOADED
+    if _DOCX_LOADED:
+        return _DOCX_MODULE
+    with _DOCX_LOCK:
+        if not _DOCX_LOADED:
+            try:
+                import docx  # type: ignore[import-not-found]
+
+                _DOCX_MODULE = docx
+            except ImportError:
+                _DOCX_MODULE = None
+            _DOCX_LOADED = True
+    return _DOCX_MODULE
 
 
 def require_docx() -> Any:
     """Import python-docx lazily or raise a structured exit-code-5 error."""
 
-    global _DOCX_MODULE, _DOCX_LOADED
-    if not _DOCX_LOADED:
-        _DOCX_LOADED = True
-        try:
-            import docx  # type: ignore[import-not-found]
-
-            _DOCX_MODULE = docx
-        except ImportError:
-            _DOCX_MODULE = None
-    if _DOCX_MODULE is None:
+    docx_module = _load_docx()
+    if docx_module is None:
         raise MissingDependencyError(
             "Pustaka python-docx belum terpasang; perintah DOCX tidak dapat dijalankan.",
             hint=PYTHON_DOCX_HINT,
@@ -65,7 +77,7 @@ def require_docx() -> Any:
             next=[PYTHON_DOCX_HINT, "doreader doctor"],
             details={"package": "lxml"},
         )
-    return _DOCX_MODULE
+    return docx_module
 
 
 def wtag(local: str) -> str:

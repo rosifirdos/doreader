@@ -44,6 +44,7 @@ class DoreaderArgumentParser(argparse.ArgumentParser):
         raise UsageError(
             f"Argumen CLI tidak valid: {message}",
             hint="Jalankan 'doreader --help' atau 'doreader <command> --help'.",
+            next=["doreader --help", "doreader <command> --help"],
         )
 
 
@@ -692,33 +693,35 @@ def _cmd_ocr(args: argparse.Namespace) -> CommandOutput:
 
 
 def _cmd_read(args: argparse.Namespace) -> CommandOutput:
+    from .pipeline.read import run_read_pipeline
+
     detection = _load_supported_command(args, "read")
-    if detection.format == "docx":
-        from .pipeline.docx_bundle import run_read_docx_command
-
-        return run_read_docx_command(
-            detection,
-            out_dir=args.out,
-            pages_spec=args.pages,
-            ocr_mode=args.ocr,
-            tables_enabled=args.tables,
-            images_enabled=args.images,
-            max_chars=args.max_chars,
-            password=args.password,
-            tracked_changes=args.tracked_changes,
-        )
-    from .pipeline.bundle import run_read_command
-
-    return run_read_command(
+    return run_read_pipeline(
         detection,
-        pages_spec=args.pages,
         out_dir=args.out,
+        pages_spec=args.pages,
         ocr_mode=args.ocr,
         lang=args.lang,
         tables_enabled=args.tables,
         images_enabled=args.images,
         max_chars=args.max_chars,
         password=args.password,
+        tracked_changes=args.tracked_changes,
+    )
+
+
+def _cmd_batch(args: argparse.Namespace) -> CommandOutput:
+    from .pipeline.batch import run_batch_command
+
+    return run_batch_command(
+        inputs=args.inputs,
+        out_dir=args.out,
+        tasks_spec=args.tasks,
+        jobs=args.jobs,
+        resume=args.resume,
+        recursive=args.recursive,
+        continue_on_error=args.continue_on_error,
+        fail_fast=args.fail_fast,
     )
 
 
@@ -726,10 +729,7 @@ def _cmd_not_implemented(args: argparse.Namespace) -> CommandOutput:
     command = getattr(args, "command", "cli")
     raise CapabilityUnavailableError(
         f"Perintah '{command}' belum diimplementasikan pada milestone ini.",
-        hint=(
-            "Untuk PDF dan DOCX perintah baca sudah aktif; 'batch' menyusul pada epic "
-            "berikutnya. Lihat PRD Bagian 12 untuk jadwal epic."
-        ),
+        hint="Semua perintah yang terdaftar sudah aktif. Jalankan 'doreader --help'.",
         next=["doreader doctor", "doreader --help"],
     )
 
@@ -745,6 +745,7 @@ _HANDLERS: dict[str, Callable[[argparse.Namespace], CommandOutput]] = {
     "images": _cmd_images,
     "pages": _cmd_pages,
     "ocr": _cmd_ocr,
+    "batch": _cmd_batch,
 }
 
 

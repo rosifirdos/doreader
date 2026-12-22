@@ -142,15 +142,21 @@ def run_read_command(
     detection: Detection,
     *,
     pages_spec: str | None,
-    out_dir: str | None,
+    out_dir: str | Path | None,
     ocr_mode: str,
     lang: str,
     tables_enabled: bool,
     images_enabled: bool,
     max_chars: int,
     password: str | None,
+    metadata_enabled: bool = True,
+    content_enabled: bool = True,
 ) -> CommandOutput:
-    """Handler for ``doreader read <file>`` (PDF pipeline for E3/E4)."""
+    """Handler for ``doreader read <file>`` (PDF pipeline for E3/E4).
+
+    ``metadata_enabled``/``content_enabled`` let the batch pipeline (E7) request
+    only the artifacts selected through ``--tasks`` while reusing this same code.
+    """
 
     if max_chars < 1:
         raise UsageError(
@@ -297,10 +303,12 @@ def run_read_command(
 
     bundle_dir.mkdir(parents=True, exist_ok=True)
 
-    meta_result = extract_metadata(detection, password=password)
-    for warning in meta_result.warnings:
-        _add_unique(warnings, warning)
-    meta_path = write_json_file(bundle_dir / "meta.json", meta_result.data)
+    meta_path: Path | None = None
+    if metadata_enabled:
+        meta_result = extract_metadata(detection, password=password)
+        for warning in meta_result.warnings:
+            _add_unique(warnings, warning)
+        meta_path = write_json_file(bundle_dir / "meta.json", meta_result.data)
 
     tables_meta: list[dict[str, Any]] = []
     tables_json_path: Path | None = None
@@ -356,43 +364,53 @@ def run_read_command(
         images_json_path = written_images.images_json
         image_paths = [str(path) for path in written_images.image_paths]
 
-    base_content = extraction.text
-    if ocr_entries:
-        base_content = _merge_page_sources(base_content, ocr_entries)
-    content_md = _inject_page_references(
-        base_content,
-        tables=tables_meta,
-        images=images_meta,
-    )
-    if not content_md.endswith("\n"):
-        content_md += "\n"
-    content_path = bundle_dir / "content.md"
-    content_path.write_text(content_md, encoding="utf-8", newline="\n")
-
-    truncated = len(content_md) > max_chars
-    hint = ""
-    if truncated:
-        hint, continuation = truncation_plan(
-            content_md,
-            max_chars=max_chars,
-            path=str(detection.path),
-            selected_pages=selected,
+    content_path: Path | None = None
+    content_md = ""
+    limited_text = ""
+    truncated = False
+    chars_total = 0
+    chars_returned = 0
+    if content_enabled:
+        base_content = extraction.text
+        if ocr_entries:
+            base_content = _merge_page_sources(base_content, ocr_entries)
+        content_md = _inject_page_references(
+            base_content,
+            tables=tables_meta,
+            images=images_meta,
         )
-        if continuation:
-            _add_unique(
-                warnings,
-                f"Keluaran terpotong: menampilkan {max_chars} dari {len(content_md)} karakter. "
-                f"Konten lengkap tersedia di {content_path}.",
+        if not content_md.endswith("\n"):
+            content_md += "\n"
+        content_path = bundle_dir / "content.md"
+        content_path.write_text(content_md, encoding="utf-8", newline="\n")
+
+        chars_total = len(content_md)
+        truncated = chars_total > max_chars
+        hint = ""
+        if truncated:
+            hint, continuation = truncation_plan(
+                content_md,
+                max_chars=max_chars,
+                path=str(detection.path),
+                selected_pages=selected,
             )
-            for step in continuation:
-                _add_unique(next_steps, step)
-    limited = truncate_text(content_md, max_chars, hint=hint)
+            if continuation:
+                _add_unique(
+                    warnings,
+                    f"Keluaran terpotong: menampilkan {max_chars} dari {chars_total} karakter. "
+                    f"Konten lengkap tersedia di {content_path}.",
+                )
+                for step in continuation:
+                    _add_unique(next_steps, step)
+        limited = truncate_text(content_md, max_chars, hint=hint)
+        limited_text = limited.text
+        chars_returned = min(max_chars, chars_total)
 
     manifest_path = bundle_dir / "manifest.json"
     outputs: dict[str, Any] = {
         "bundle": str(bundle_dir),
-        "content": str(content_path),
-        "meta": str(meta_path),
+        "content": str(content_path) if content_path is not None else None,
+        "meta": str(meta_path) if meta_path is not None else None,
         "manifest": str(manifest_path),
         "tables_json": str(tables_json_path) if tables_json_path else None,
         "tables": table_csv_paths,
@@ -447,10 +465,12 @@ def run_read_command(
         "ocr_json": str(ocr_json_path) if ocr_json_path else None,
         "tables_requested": tables_enabled,
         "images_requested": images_enabled,
+        "metadata_requested": metadata_enabled,
+        "content_requested": content_enabled,
         "truncated": truncated,
-        "chars_total": len(content_md),
-        "chars_returned": min(max_chars, len(content_md)),
-        "text": limited.text,
+        "chars_total": chars_total,
+        "chars_returned": chars_returned,
+        "text": limited_text,
         "outputs": outputs,
         "counts": counts,
         "tables": tables_meta,
@@ -462,7 +482,7 @@ def run_read_command(
         bundle_dir=bundle_dir,
         tables_count=len(tables_meta),
         images_count=len(images_meta),
-        body=limited.text,
+        body=limited_text,
         ocr_json_path=ocr_json_path,
         ocr_pages_count=len(ocr_page_numbers),
     ).rstrip("\n")

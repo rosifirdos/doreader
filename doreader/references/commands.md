@@ -1,11 +1,9 @@
 # Referensi perintah `doreader`
 
-> Status: **E6 (DOCX gambar & media)**. Semua perintah PDF sudah aktif: `doctor`, `inspect`,
-> `read`, `text`, `tables`, `metadata`, `outline`, `images`, `pages`, dan `ocr`. Untuk DOCX,
-> perintah `inspect`, `read`, `text`, `tables`, `metadata`, `outline`, dan `images` sudah
-> aktif (termasuk `read --images` dan `--ocr-images`); `pages`/`ocr` khusus PDF; `batch`
-> menunggu E7 (exit code 5). Semua perintah mendukung `--format md|json` (default `md`);
-> `tables` juga `csv`.
+> Status: **E7 (batch & pipeline reproducible)**. Semua perintah aktif: `doctor`, `inspect`,
+> `read`, `text`, `tables`, `metadata`, `outline`, `images`, `pages`, `ocr`, dan `batch`.
+> Untuk DOCX, `pages`/`ocr` khusus PDF; `read --images` dan `--ocr-images` aktif. Semua
+> perintah mendukung `--format md|json` (default `md`); `tables` juga `csv`.
 
 ## Konvensi umum
 
@@ -382,16 +380,53 @@ sumber, backend, bahasa per halaman) + Markdown berpenanda halaman/sumber di std
 
 ## `doreader batch <input...>`
 
-Proses banyak file/folder/glob → bundle per file + `manifest.json` + ringkasan.
+Proses banyak file/folder/glob → bundle per file (`<out>/<slug>/`) + `<out>/manifest.json` +
+ringkasan stdout. Format dideteksi dari isi (magic bytes), bukan ekstensi; file tak didukung
+dicatat `skipped` (bukan crash).
 
 | Opsi | Default | Keterangan |
 |---|---|---|
-| `--out DIR` | temp | Folder output semua bundle |
-| `--tasks LIST` | `text,tables,metadata` | Tugas dipisah koma |
-| `--jobs N` | 1 | Pekerja paralel |
-| `--resume` | nonaktif | Lewati file yang sudah selesai |
-| `--recursive` | nonaktif | Telusuri folder rekursif |
+| `--out DIR` | temp | Folder output semua bundle (default `<temp>/doreader/batch`) |
+| `--tasks LIST` | `text,tables,metadata` | Subset `text,tables,metadata,images,ocr`, dipisah koma (duplikat diabaikan) |
+| `--jobs N` | 1 | Pekerja paralel (bilangan bulat ≥ 1) |
+| `--resume` | nonaktif | Lewati file yang sudah selesai (`status: "ok"`) menurut manifest lama |
+| `--recursive` | nonaktif | Telusuri folder & glob secara rekursif |
 | `--continue-on-error / --no-continue-on-error` | aktif | Lanjutkan meski ada file gagal |
-| `--fail-fast` | nonaktif | Hentikan pada kegagalan pertama |
+| `--fail-fast` | nonaktif | Hentikan pada kegagalan pertama (berurutan, sisa file `skipped`) |
 
-Exit code 4 bila batch selesai sebagian.
+- **Input:** banyak path file, folder (top-level; `--recursive` menelusuri subfolder), dan pola
+  glob (`*`, `?`, `[...]`); duplikat digabung. Urutan `files[]` di manifest selalu terurut
+  deterministik berdasarkan path absolut (input). Folder output lama (`<out>/manifest.json` dan
+  bundle ber-`manifest.json`) diabaikan saat discovery.
+- **Slug:** `slugify(stem)`; nama bentrok mendapat sufiks deterministik `-2`, `-3`, … sesuai
+  urutan path. Saat `--resume`, slug lama dipertahankan. Bundle selalu berada di `<out>/<slug>/`
+  (slug disanitasi; tidak ada penulisan di luar `--out`).
+- **Tugas (`--tasks`):** `text` → `content.md`; `tables` → `tables/`; `metadata` → `meta.json`;
+  `images` → `images/`; `ocr` → OCR halaman scan (otomatis bila backend tersedia) dan, bila
+  digabung dengan `images`, OCR gambar DOCX (`ocr_images`). Tanpa `text`/`ocr`, OCR dimatikan.
+  Tiap bundle diproses lewat fungsi pipeline `read` yang sama dengan perintah `read`
+  (single source of truth), jadi artefaknya identik dengan `read` untuk opsi yang setara.
+- **Paralel (`--jobs N`):** memproses file secara paralel; manifest tetap terurut dan artefak
+  sama dengan `--jobs 1` (field `duration_ms` dikecualikan).
+- **Galat:** `--continue-on-error` (default) mencatat file gagal lalu lanjut ke file berikutnya;
+  `--fail-fast`/`--no-continue-on-error` berhenti di kegagalan pertama secara berurutan dan
+  menandai sisa file `skipped` dengan warning. Error per file tersimpan di `files[].error` dan
+  `errors[]` (code, message, hint, next, details).
+- **`--resume`:** membaca `<out>/manifest.json`; entri `status: "ok"` dipakai ulang (slug,
+  output, dan `duration_ms` dipertahankan; bundle tidak diproses ulang), sedangkan file `failed`,
+  `skipped`, dan input baru diproses ulang. Bila daftar `--tasks` berbeda dari manifest lama
+  atau manifest lama rusak/tidak valid, semua file diproses ulang + warning. Manifest akhir
+  selalu lengkap dan konsisten.
+- **`manifest.json` batch:** `schema_version`, `command: "batch"`, `status` (`ok`|`partial`),
+  `out_dir`, `manifest`, `tasks[]`, `totals {total, ok, failed, skipped, duration_ms}`,
+  `summary {total, ok, failed, skipped, tasks, status, duration_ms}`, `files[]` (`input`,
+  `slug`, `format`, `status: ok|failed|skipped`, `outputs`, `warnings`, `error`, `duration_ms`),
+  `errors[]` (`input`, `slug`, `code`, `message`, `hint`, `next`, `details`), `warnings[]`,
+  `next[]`. `outputs` berbentuk sama dengan `read` (`bundle`, `content`, `meta`, `manifest`,
+  `tables_json`, `tables`, `images_json`, `images`, `ocr`); untuk `failed`/`skipped` bernilai `{}`.
+- **Output stdout:** `--format json` mengembalikan envelope dengan `data` = manifest yang sama
+  dengan file; `--format md` mencetak ringkasan (`doreader batch - N file: ...`) + baris
+  `[ok]`/`[failed]`/`[skipped]` per file + `warnings`/`next`. Log hanya ke stderr.
+- **Exit code:** `0` bila semua file `ok`/`skipped`; `4` bila ada file `failed` (sebagian atau
+  semua gagal; file lain tetap selesai) dengan manifest tetap ditulis; `2` untuk argumen/input/
+  tasks/jobs/out tidak valid; error terstruktur lain mengikuti kontrak envelope.

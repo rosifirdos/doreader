@@ -10,6 +10,7 @@ from ..docx.common import open_docx
 from ..docx.images import (
     DocxImageCollector,
     DocxImagesResult,
+    apply_ocr_to_images,
     write_docx_images,
 )
 from ..docx.metadata import extract_docx_metadata
@@ -52,7 +53,7 @@ def _render_read_markdown(
 def run_read_docx_command(
     detection: Detection,
     *,
-    out_dir: str | None,
+    out_dir: str | Path | None,
     pages_spec: str | None,
     ocr_mode: str,
     tables_enabled: bool,
@@ -60,6 +61,10 @@ def run_read_docx_command(
     max_chars: int,
     password: str | None,
     tracked_changes: str = "final",
+    metadata_enabled: bool = True,
+    content_enabled: bool = True,
+    ocr_images: bool = False,
+    lang: str = "id+en",
 ) -> CommandOutput:
     """Handler for ``doreader read <file>`` (DOCX pipeline)."""
 
@@ -106,7 +111,7 @@ def run_read_docx_command(
                 warnings=list(image_collector.warnings),
                 sections=rendered.sections,
             )
-        meta_data = extract_docx_metadata(opened)
+        meta_data = extract_docx_metadata(opened) if metadata_enabled else None
     finally:
         opened.close()
 
@@ -127,7 +132,9 @@ def run_read_docx_command(
     )
     bundle_dir.mkdir(parents=True, exist_ok=True)
 
-    meta_path = write_json_file(bundle_dir / "meta.json", meta_data)
+    meta_path: Path | None = None
+    if metadata_enabled and meta_data is not None:
+        meta_path = write_json_file(bundle_dir / "meta.json", meta_data)
 
     tables_meta: list[dict[str, Any]] = []
     tables_json_path: Path | None = None
@@ -156,52 +163,69 @@ def run_read_docx_command(
                     f"{table.parent}; diekstrak sebagai entri terpisah.",
                 )
 
-    content_md = rendered.text
-    if not content_md.endswith("\n"):
-        content_md += "\n"
-    content_path = bundle_dir / "content.md"
-    content_path.write_text(content_md, encoding="utf-8", newline="\n")
+    content_path: Path | None = None
+    content_md = ""
+    limited_text = ""
+    truncated = False
+    chars_total = 0
+    chars_returned = 0
+    if content_enabled:
+        content_md = rendered.text
+        if not content_md.endswith("\n"):
+            content_md += "\n"
+        content_path = bundle_dir / "content.md"
+        content_path.write_text(content_md, encoding="utf-8", newline="\n")
 
-    truncated = len(content_md) > max_chars
-    hint = ""
-    if truncated:
-        hint = (
-            f"Naikkan --max-chars atau baca {content_path} untuk konten lengkap."
-        )
-        _add_unique(
-            warnings,
-            f"Keluaran terpotong: menampilkan {max_chars} dari {len(content_md)} karakter. "
-            f"Konten lengkap tersedia di {content_path}.",
-        )
-        _add_unique(
-            next_steps,
-            f'doreader text "{detection.path}" --max-chars {max_chars * 2}',
-        )
-    limited = truncate_text(content_md, max_chars, hint=hint)
+        chars_total = len(content_md)
+        truncated = chars_total > max_chars
+        hint = ""
+        if truncated:
+            hint = (
+                f"Naikkan --max-chars atau baca {content_path} untuk konten lengkap."
+            )
+            _add_unique(
+                warnings,
+                f"Keluaran terpotong: menampilkan {max_chars} dari {chars_total} karakter. "
+                f"Konten lengkap tersedia di {content_path}.",
+            )
+            _add_unique(
+                next_steps,
+                f'doreader text "{detection.path}" --max-chars {max_chars * 2}',
+            )
+        limited = truncate_text(content_md, max_chars, hint=hint)
+        limited_text = limited.text
+        chars_returned = min(max_chars, chars_total)
 
     images_entries: list[dict[str, Any]] = []
     image_occurrences: list[dict[str, Any]] = []
     embedded_objects: list[dict[str, Any]] = []
     images_json_path: Path | None = None
     image_paths: list[str] = []
+    ocr_info: dict[str, Any] | None = None
     if image_result is not None:
         images_dir = ensure_within(bundle_dir, safe_join(bundle_dir, "images"))
+        if ocr_images:
+            ocr_info = apply_ocr_to_images(image_result.images, lang=lang, warnings=warnings)
+            if not ocr_info.get("available"):
+                _add_unique(next_steps, "pip install -r requirements-ocr.txt")
         written_images = write_docx_images(
             images_dir,
             image_result,
             sections=rendered.sections,
+            ocr_info=ocr_info,
         )
         images_entries = written_images.entries
         image_occurrences = written_images.occurrence_entries
         embedded_objects = written_images.embedded_objects
         images_json_path = written_images.images_json
         image_paths = [str(path) for path in written_images.image_paths]
+        ocr_info = written_images.ocr_info
 
     manifest_path = bundle_dir / "manifest.json"
     outputs: dict[str, Any] = {
         "bundle": str(bundle_dir),
-        "content": str(content_path),
-        "meta": str(meta_path),
+        "content": str(content_path) if content_path is not None else None,
+        "meta": str(meta_path) if meta_path is not None else None,
         "manifest": str(manifest_path),
         "tables_json": str(tables_json_path) if tables_json_path else None,
         "tables": table_csv_paths,
@@ -243,6 +267,8 @@ def run_read_docx_command(
         extra["images"] = images_entries
         extra["image_occurrences"] = image_occurrences
         extra["embedded_objects"] = embedded_objects
+        if ocr_info is not None:
+            extra["ocr_images"] = ocr_info
     manifest = build_bundle_manifest(
         detection=detection,
         bundle_dir=bundle_dir,
@@ -262,10 +288,12 @@ def run_read_docx_command(
         "sections": rendered.sections,
         "tables_requested": tables_enabled,
         "images_requested": images_enabled,
+        "metadata_requested": metadata_enabled,
+        "content_requested": content_enabled,
         "truncated": truncated,
-        "chars_total": len(content_md),
-        "chars_returned": min(max_chars, len(content_md)),
-        "text": limited.text,
+        "chars_total": chars_total,
+        "chars_returned": chars_returned,
+        "text": limited_text,
         "outputs": outputs,
         "counts": counts,
         "tables": tables_meta,
@@ -277,12 +305,14 @@ def run_read_docx_command(
         "footnotes": rendered.footnotes,
         "endnotes": rendered.endnotes,
     }
+    if ocr_info is not None:
+        data["ocr_images"] = ocr_info
     markdown = _render_read_markdown(
         detection=detection,
         bundle_dir=bundle_dir,
         sections=rendered.sections,
         tables_count=len(tables_meta) if tables_enabled else 0,
-        body=limited.text,
+        body=limited_text,
         images_count=len(images_entries) if images_enabled else 0,
     ).rstrip("\n")
     if warnings:
