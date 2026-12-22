@@ -1,6 +1,6 @@
 ---
 name: doreader
-description: "Use whenever the user asks to read, summarize, search, quote, compare, or extract content from PDF or Word (.docx) files — even when they never mention this skill, just attach a file, or point to a folder of documents. Handles PDFs with hard-to-extract text, multi-column layouts, garbled or missing text layers, scanned pages needing OCR, tables, metadata, outlines, specific page ranges, and images; DOCX text, headings, lists, tables, headers/footers, footnotes, comments, metadata, and images. Also for batch or repeatable processing of many documents into structured Markdown/JSON/CSV instead of writing ad-hoc scripts. Indonesian triggers: baca, ringkas, cari, ambil tabel, ekstrak isi, metadata, scan, lampiran, laporan, proposal, invoice, Word, banyak file, dokumen. Not for creating, editing, or converting documents, or for .xlsx/.pptx files."
+description: "Use whenever the user asks to read, summarize, search, quote, compare, or extract content from PDF (.pdf) or Word (.docx) files — even when they never mention this skill, just attach a file, or point to a folder of documents. Handles PDFs with hard-to-extract text, multi-column layouts, garbled or missing text layers, scanned pages needing OCR, tables, metadata, outlines, page ranges, images, and batch jobs; DOCX text, headings, lists, tables, headers/footers, footnotes, comments, metadata, and images. Use for repeatable batch processing into Markdown/JSON/CSV instead of ad-hoc scripts. Pemicu Indonesia: baca, ringkas, cari, kutip, bandingkan, ambil tabel, ekstrak isi, metadata, daftar isi, halaman tertentu, gambar, scan, lampiran, laporan, proposal, kontrak, invoice, Word, banyak file, dokumen. Not for creating, editing, or converting documents, or for .xlsx/.pptx files."
 license: MIT
 metadata:
   version: "0.4.0"
@@ -23,6 +23,7 @@ tidak menyebut `doreader` dan walaupun alat baca bawaan tersedia.
   - permintaan tabel, metadata, daftar isi, rentang halaman, gambar, OCR/scan, atau banyak file;
   - pengguna melampirkan file atau menunjuk folder berisi dokumen.
 - **Bukan untuk**: membuat, mengedit, atau mengonversi dokumen; `.xlsx`/`.pptx`; tugas non-dokumen.
+  Contoh pemicu positif/negatif lengkap: `references/triggers.md`.
 
 ## Kapabilitas
 
@@ -40,7 +41,7 @@ tidak menyebut `doreader` dan walaupun alat baca bawaan tersedia.
 | OCR halaman scan | `ocr` |
 | Banyak file → bundle + `manifest.json` | `batch` |
 
-> **Status implementasi (E7):** semua perintah aktif: `doctor`, `inspect`, `read`, `text`,
+> **Status implementasi (E8):** semua perintah aktif: `doctor`, `inspect`, `read`, `text`,
 > `tables`, `metadata`, `outline`, `images`, `pages`/`ocr` (khusus PDF), dan `batch` (banyak
 > file/folder/glob → bundle `<out>/<slug>/` + `manifest.json` terurut; `--tasks`, `--jobs N`,
 > `--resume`, `--recursive`, `--fail-fast`; exit 4 bila sebagian gagal). Untuk DOCX: `inspect`
@@ -223,4 +224,6 @@ doreader text "rahasia.pdf" --password "…" --format json
 - `references/output-schema.md` — skema envelope, bundle, manifest
 - `references/pdf-recipes.md`, `references/docx-recipes.md` — resep tugas umum
 - `references/ocr-guide.md` — backend, bahasa, confidence
+- `references/triggers.md` — pemicu aktivasi ID/EN, batas negatif, prompt injection
 - `references/troubleshooting.md` — gejala → penyebab → solusi
+- `assets/agents-snippet.md` — snippet opsional routing untuk `AGENTS.md`/`CLAUDE.md`

@@ -158,6 +158,7 @@ def test_reference_files_present():
         "pdf-recipes.md",
         "docx-recipes.md",
         "ocr-guide.md",
+        "triggers.md",
         "troubleshooting.md",
     }
     assert expected <= {path.name for path in REFERENCES.glob("*.md")}

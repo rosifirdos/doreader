@@ -105,7 +105,7 @@ def validate_languages(backend: OcrBackend, lang: str) -> tuple[list[str], str]:
                 f"Bahasa OCR tidak didukung oleh backend {backend.name}: "
                 f"{', '.join(unsupported)}.",
                 hint=f"Bahasa tersedia untuk {backend.name}: {available}.",
-                next=[f'doreader ocr "<file>" --lang {DEFAULT_OCR_LANG}'],
+                next=[f"doreader ocr --lang {DEFAULT_OCR_LANG} --help", "doreader doctor"],
                 details={
                     "backend": backend.name,
                     "requested": requested,

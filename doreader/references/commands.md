@@ -1,9 +1,10 @@
 # Referensi perintah `doreader`
 
-> Status: **E7 (batch & pipeline reproducible)**. Semua perintah aktif: `doctor`, `inspect`,
-> `read`, `text`, `tables`, `metadata`, `outline`, `images`, `pages`, `ocr`, dan `batch`.
-> Untuk DOCX, `pages`/`ocr` khusus PDF; `read --images` dan `--ocr-images` aktif. Semua
-> perintah mendukung `--format md|json` (default `md`); `tables` juga `csv`.
+> Status: **E8 (integrasi agent: aktivasi otomatis, SKILL.md & references)**. Semua perintah
+> aktif: `doctor`, `inspect`, `read`, `text`, `tables`, `metadata`, `outline`, `images`,
+> `pages`, `ocr`, dan `batch`. Untuk DOCX, `pages`/`ocr` khusus PDF; `read --images` dan
+> `--ocr-images` aktif. Semua perintah mendukung `--format md|json` (default `md`); `tables`
+> juga `csv`. Panduan instalasi skill: lihat bagian "Skrip instalasi" di akhir dokumen ini.
 
 ## Konvensi umum
 
@@ -430,3 +431,38 @@ dicatat `skipped` (bukan crash).
 - **Exit code:** `0` bila semua file `ok`/`skipped`; `4` bila ada file `failed` (sebagian atau
   semua gagal; file lain tetap selesai) dengan manifest tetap ditulis; `2` untuk argumen/input/
   tasks/jobs/out tidak valid; error terstruktur lain mengikuti kontrak envelope.
+
+## Skrip instalasi (`scripts/install.py`)
+
+Bukan subcommand CLI `doreader`, melainkan skrip mandiri tanpa dependensi untuk memasang folder
+skill ke direktori yang dipindai agent dan memvalidasi frontmatter `SKILL.md` sesuai spesifikasi
+Agent Skills.
+
+```bash
+python doreader/scripts/install.py --agent opencode                 # global (~/.config/opencode/skills/doreader)
+python doreader/scripts/install.py --agent claude --scope project   # .claude/skills/doreader
+python doreader/scripts/install.py --agent all --scope project      # semua agent di level proyek
+python doreader/scripts/install.py --target /path/to/skills         # custom -> /path/to/skills/doreader
+python doreader/scripts/install.py --agent opencode --check         # cek instalasi + validitas
+python doreader/scripts/install.py --agent opencode --mode link     # symlink (butuh izin OS)
+```
+
+| Opsi | Default | Keterangan |
+|---|---|---|
+| `--agent LIST` | `opencode` (`--check`: `all`) | `opencode`, `claude`, `agents`, `all`, atau dipisah koma |
+| `--scope {global,project}` | `global` | `global` = direktori home; `project` = direktori kerja saat ini |
+| `--target DIR` | — | Direktori skills kustom (skill di `DIR/doreader`; boleh berulang) |
+| `--mode {copy,link}` | `copy` | Salin folder atau buat symlink |
+| `--force` | nonaktif | Timpa instalasi yang sudah ada |
+| `--dry-run` | nonaktif | Tampilkan rencana tanpa menulis |
+| `--check` | nonaktif | Periksa semua lokasi agent (global + proyek) + `--target` |
+| `--json` | nonaktif | Keluaran JSON |
+
+Direktori agent yang dipindai: `opencode` → `~/.config/opencode/skills/` (global) atau
+`.opencode/skills/` (proyek); `claude` → `~/.claude/skills/` atau `.claude/skills/`;
+`agents` → `~/.agents/skills/` atau `.agents/skills/`. Setelah instalasi sukses, skrip mencetak
+langkah verifikasi (jalankan `doctor`, muat ulang sesi, uji permintaan dokumen tanpa menyebut
+nama skill). Bila skill tidak terpicu, tambahkan `assets/agents-snippet.md` ke `AGENTS.md` /
+`CLAUDE.md` proyek (penguatan opsional L3). Folder skill disalin tanpa cache/`__pycache__`/
+`*.egg-info`, dan tidak ada file yang ditulis di luar direktori skills tujuan.
+Exit code: `0` sukses, `1` gagal (validasi/IO/agent tidak ditemukan), `2` argumen salah.

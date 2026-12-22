@@ -12,8 +12,8 @@ mode `--ocr`, pembacaan confidence, cache, dan batasan.
   hanya memproses halaman `none`/`partial`.
 - Teks terdeteksi rusak/garbled (`garbled: true`): `read` memberi warning dan menyarankan
   `--ocr force`; mode `auto` tidak otomatis meng-OCR halaman yang punya text layer penuh.
-- `images --ocr-images` aktif untuk **DOCX** (E6): gambar diekstrak lalu di-OCR dengan
-  backend E4; hasil masuk ke `text`/`ocr` di `images.json`. Tanpa backend: exit 0 + warning +
+- `images --ocr-images` aktif untuk **DOCX**: gambar diekstrak lalu di-OCR dengan
+  backend OCR yang tersedia; hasil masuk ke `text`/`ocr` di `images.json`. Tanpa backend: exit 0 + warning +
   `pip install -r requirements-ocr.txt`. Untuk **PDF**, `--ocr-images` masih memberi warning
   (gambar diekstrak tanpa OCR); gunakan `doreader ocr` pada halaman PDF terkait atau
   `doreader pages` lalu baca PNG secara visual.

@@ -44,7 +44,7 @@ class DoreaderArgumentParser(argparse.ArgumentParser):
         raise UsageError(
             f"Argumen CLI tidak valid: {message}",
             hint="Jalankan 'doreader --help' atau 'doreader <command> --help'.",
-            next=["doreader --help", "doreader <command> --help"],
+            next=["doreader --help", "doreader doctor"],
         )
 
 
@@ -808,8 +808,24 @@ def _peek_command(argv: Sequence[str]) -> str:
     return "cli"
 
 
+def _default_next_for(code: int) -> list[str]:
+    """Executable fallback next-steps so every CLI error has an actionable ``next``."""
+
+    if code == int(ExitCode.USAGE):
+        return ["doreader --help", "doreader doctor"]
+    if code == int(ExitCode.UNSUPPORTED):
+        return ["doreader inspect --help", "doreader doctor"]
+    if code == int(ExitCode.MISSING_DEPENDENCY):
+        return ["doreader doctor"]
+    if code == int(ExitCode.PARTIAL):
+        return ["doreader batch --help"]
+    return ["doreader doctor"]
+
+
 def _emit_error(command: str, error: DoreaderError, fmt: str) -> int:
     logger.debug("Error [%s] pada perintah %s: %s", error.code, command, error.message)
+    if not error.next:
+        error.next = _default_next_for(error.code)
     envelope = make_envelope(
         command,
         status="error",

@@ -3,7 +3,10 @@
 Agent Skill + Python CLI untuk membaca, mengekstrak, dan mengubah dokumen **PDF** dan **DOCX**
 menjadi teks, tabel, metadata, gambar, dan bundle terstruktur — tanpa menulis skrip ad-hoc.
 
-> Status: **E7 (batch & pipeline reproducible)** — semua perintah aktif. PDF: `doctor`,
+> Status: **E8 (integrasi agent: aktivasi otomatis, `SKILL.md` & references)** — semua perintah
+> aktif, termasuk aktivasi otomatis dari `description`, skrip instalasi `scripts/install.py`,
+> referensi pemicu (`references/triggers.md`), dan snippet routing `assets/agents-snippet.md`.
+> PDF: `doctor`,
 > `inspect`, `read` (bundle `content.md`, `meta.json`, `tables/`, `manifest.json`, opsional
 > `images/` dan `ocr.json`), `text`, `tables` (CSV + `tables.json` + Markdown, deteksi sel
 > gabungan), `metadata`, `outline`, `images` (dedupe sha256 + `images.json`), `pages` (render
@@ -83,17 +86,77 @@ doreader/                  # folder skill — cukup salin folder ini ke direktor
 ├── SKILL.md               # frontmatter + aturan aktivasi + pohon keputusan
 ├── scripts/
 │   ├── doreader.py        # entrypoint: python "<skill>/scripts/doreader.py" ...
+│   ├── install.py         # pasang skill ke direktori skills agent + validasi frontmatter
 │   └── doreader/          # paket Python (cli, result, detect, doctor, util, pdf, docx, ocr, pipeline)
-└── references/            # referensi perintah, skema output, resep, OCR, troubleshooting
+├── references/            # referensi perintah, skema output, resep, OCR, pemicu, troubleshooting
+└── assets/agents-snippet.md  # template opsional routing untuk AGENTS.md/CLAUDE.md
 tests/                     # unit, integration, schema, fixtures
 ```
 
 ## Instalasi skill
 
-Salin folder `doreader/` (bukan seluruh repo) ke direktori skills agent Anda, misalnya
-`~/.config/opencode/skills/doreader/`, `~/.claude/skills/doreader/`, atau `~/.agents/skills/doreader/`
-— atau level proyek (`.opencode/skills/`, `.claude/skills/`). Muat ulang sesi; skill terdeteksi
-dari `name` + `description` tanpa perlu disebut namanya.
+Skill `doreader` adalah Agent Skill (spesifikasi [Agent Skills](https://agentskills.io/specification)).
+Agent yang mendukung Agent Skills (OpenCode, Claude Code, dan sejenisnya) memindai direktori
+skills dan memuat `name` + `description` otomatis — pengguna tidak perlu menyebut nama skill.
+
+### Cara cepat (skrip install)
+
+```bash
+# OpenCode, global (~/.config/opencode/skills/doreader/)
+python doreader/scripts/install.py --agent opencode
+
+# Claude Code, level proyek (.claude/skills/doreader/)
+python doreader/scripts/install.py --agent claude --scope project
+
+# Semua agent yang didukung di level proyek (opencode, claude, agents)
+python doreader/scripts/install.py --agent all --scope project
+
+# Direktori skills kustom -> <DIR>/doreader/
+python doreader/scripts/install.py --target "D:/skills"
+
+# Verifikasi lokasi instalasi + validitas frontmatter SKILL.md (semua agent)
+python doreader/scripts/install.py --check
+```
+
+Opsi lain: `--mode link` (symlink; butuh izin OS), `--force` (timpa instalasi lama),
+`--dry-run`, `--json`. Skrip tidak membutuhkan dependensi tambahan dan hanya menulis ke
+direktori skills tujuan. Detail opsi ada di `doreader/references/commands.md`.
+
+### Cara manual
+
+Salin folder `doreader/` (bukan seluruh repo) ke salah satu direktori yang dipindai agent:
+
+| Agent | Global | Proyek |
+|---|---|---|
+| OpenCode | `~/.config/opencode/skills/doreader/` | `.opencode/skills/doreader/` |
+| Claude Code | `~/.claude/skills/doreader/` | `.claude/skills/doreader/` |
+| Generik (`~/.agents`) | `~/.agents/skills/doreader/` | `.agents/skills/doreader/` |
+
+```bash
+# bash / zsh
+cp -r doreader ~/.config/opencode/skills/doreader
+# symlink (opsional)
+ln -s "$(pwd)/doreader" ~/.config/opencode/skills/doreader
+```
+
+```powershell
+# PowerShell
+Copy-Item -Recurse -Force "doreader" "$HOME\.claude\skills\doreader"
+# symlink (opsional; butuh Developer Mode/admin)
+New-Item -ItemType SymbolicLink -Path "$HOME\.claude\skills\doreader" -Target (Resolve-Path "doreader")
+```
+
+### Verifikasi setelah instalasi
+
+1. Muat ulang / buka sesi baru agent agar metadata skill terbaca.
+2. Uji tanpa menyebut nama skill, misalnya: "Tolong ringkas `laporan.pdf` ini." atau
+   "Apa isi file Word ini?" — agent seharusnya memuat skill lalu memanggil `doreader`.
+3. Pastikan `SKILL.md` valid (frontmatter `name`, `description`) dengan
+   `python doreader/scripts/install.py --check`.
+4. Bila skill tetap tidak terpicu atau agent tidak mendukung Agent Skills, salin
+   `doreader/assets/agents-snippet.md` ke `AGENTS.md` / `CLAUDE.md` proyek, atau lihat
+   `doreader/references/troubleshooting.md`. Daftar pemicu positif/negatif ada di
+   `doreader/references/triggers.md`.
 
 ## Pengembangan
 

@@ -1,7 +1,7 @@
-# Resep PDF (target E2–E4)
+# Resep PDF
 
-> Status: **E3 selesai untuk `inspect` (PDF), `metadata`, `outline`, `text`, `read` (PDF),
-> `tables`, `pages`, dan `images` (PDF)**. `ocr` masih target E4 (exit code 5).
+> Status: semua perintah PDF aktif — `inspect`, `metadata`, `outline`, `text`, `read`,
+> `tables`, `pages`, `images`, dan `ocr` (RapidOCR default / Tesseract opsional).
 
 ## Melihat isi sekilas
 
@@ -15,7 +15,7 @@ doreader outline "laporan.pdf"
 (`read`/`ocr`/`password`). PDF terenkripsi: tambahkan `--password "…"` (berlaku untuk semua
 perintah PDF: `inspect`, `read`, `text`, `tables`, `metadata`, `outline`, `images`, `pages`).
 
-## Membaca dokumen kecil–sedang (PDF, E3)
+## Membaca dokumen kecil–sedang (PDF)
 
 ```bash
 doreader read "laporan.pdf" --out "laporan-out" --tables --format json
@@ -39,7 +39,7 @@ doreader text "kontrak.pdf" --format md          # semua halaman, penanda <!-- p
 Urutan halaman mengikuti permintaan (mis. `--pages 5,2` → halaman 5 lalu 2). Bila keluaran
 terpotong `--max-chars`, ikuti penanda `[... terpotong: …]` dan perintah `--pages` lanjutan.
 
-## Tabel (PDF, E3)
+## Tabel (PDF)
 
 ```bash
 doreader tables "laporan.pdf" --format csv --out "laporan-out"   # CSV di laporan-out/tables/
@@ -52,7 +52,7 @@ baris, kolom, bbox, path, `merged_cells`). Sel gabungan: teks di sel kiri-atas, 
 kosong, ada warning + catatan di `tables.json`. Bila tidak ada tabel: status `ok`, daftar
 kosong, warning + saran `doreader pages …` untuk pemeriksaan visual.
 
-## Gambar tertanam (PDF, E3)
+## Gambar tertanam (PDF)
 
 ```bash
 doreader images "laporan.pdf" --out "laporan-out" --format json
@@ -67,14 +67,17 @@ membatasi halaman yang dipindai.
 
 ```bash
 doreader inspect "scan.pdf" --format json      # cek text_layer / recommended
-doreader read "scan.pdf" --out "scan-out" --ocr auto --lang id+en   # OCR hadir di E4
-# fallback visual (tersedia di E3):
+doreader read "scan.pdf" --out "scan-out" --ocr auto --lang id+en
+doreader ocr "scan.pdf" --pages 1-3 --lang id+en --out "scan-out" --format json
+# fallback visual (tanpa backend OCR atau untuk verifikasi):
 doreader pages "scan.pdf" --pages 1-3 --dpi 150 --out "scan-out/pages"
 ```
 
-Di E3, `read`/`text` tetap menandai halaman kosong dengan `<!-- page: N -->` / `<!-- /page -->`
-dan memberi warning halaman tanpa lapisan teks + saran `pages`; `doreader ocr` baru tersedia
-di E4 (saat ini exit 5 dengan perintah instalasi bila backend belum ada).
+`read --ocr auto` meng-OCR halaman `none`/`partial`, mencatat sumber tiap halaman di `ocr.json`
+dan `<!-- source: … -->`; halaman bertext-layer tetap diambil dari lapisan teks. Tanpa backend
+OCR: `read` tetap sukses untuk halaman bertext-layer + warning berisi perintah instalasi,
+sedangkan `ocr` eksplisit → exit 5. Lihat `references/ocr-guide.md` untuk bahasa, confidence,
+cache, dan batasan.
 
 ## PDF terenkripsi
 
@@ -95,7 +98,7 @@ doreader text "rusak-total.pdf" --format json       # exit 3 terstruktur
 doreader text "garbled.pdf" --format json           # warning garbled + saran OCR
 ```
 
-## Layout ekstrem (E3)
+## Layout ekstrem
 
 ```bash
 doreader pages "poster.pdf" --pages 1 --dpi 150 --out "poster-out/pages"

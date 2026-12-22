@@ -1,8 +1,8 @@
-# Resep DOCX (E6 aktif)
+# Resep DOCX
 
-> Status: **E6 (DOCX gambar & media)** – `inspect`, `read`, `text`, `tables`, `metadata`,
-> `outline`, dan `images` untuk `.docx` sudah aktif, termasuk `read --images` dan
-> `images --ocr-images`. `pages`/`ocr` khusus PDF.
+> Status: semua perintah DOCX aktif — `inspect`, `read`, `text`, `tables`, `metadata`,
+> `outline`, dan `images`, termasuk `read --images` dan `images --ocr-images`.
+> `pages`/`ocr` khusus PDF.
 
 ## Melihat struktur
 
@@ -84,7 +84,7 @@ doreader tables "proposal.docx" --format md --out "proposal-out"
 
 Field yang tidak ada bernilai `null`; `custom` kosong `{}`.
 
-## Gambar & media (E6)
+## Gambar & media
 
 ```bash
 doreader images "laporan.docx" --out "laporan-out" --format json
@@ -107,7 +107,7 @@ doreader images "laporan.docx" --ocr-images --lang id+en --out "laporan-out" --f
 - **Objek tertanam:** OLE, chart, dan SmartArt hanya dicatat di `embedded_objects[]` dan
   ditandai di teks; tidak ada file objek yang diekstrak atau dieksekusi. Gambar EMF/WMF tetap
   diekstrak + warning (tidak didukung untuk pratinjau/OCR).
-- **`--ocr-images`:** OCR gambar DOCX via backend E4 (EMF/WMF dilewati). Hasil masuk ke
+- **`--ocr-images`:** OCR gambar DOCX via backend OCR (EMF/WMF dilewati). Hasil masuk ke
   `text`/`ocr` per gambar, `occurrences[].text`, dan `data.ocr`. Tanpa backend: sukses
   (exit 0) + warning + `pip install -r requirements-ocr.txt`.
 - **Tanpa gambar:** sukses, `count: 0`, `images_json: null`, folder `images/` tidak dibuat.
