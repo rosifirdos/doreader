@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://doreader.local/schema/meta.schema.json",
+  "title": "doreader meta.json",
+  "description": "On-disk meta.json for PDF and DOCX read bundles, identical to the metadata command data payload (E2/E5, FR-16, FR-46).",
+  "oneOf": [
+    { "$ref": "#/$defs/pdf_meta" },
+    { "$ref": "#/$defs/docx_meta" }
+  ],
+  "$defs": {
+    "nullable_string": { "type": ["string", "null"] },
+    "page_size": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width_pt",
+        "height_pt",
+        "width_mm",
+        "height_mm",
+        "label",
+        "orientation"
+      ],
+      "properties": {
+        "width_pt": { "type": "number", "exclusiveMinimum": 0 },
+        "height_pt": { "type": "number", "exclusiveMinimum": 0 },
+        "width_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "height_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "label": { "type": ["string", "null"] },
+        "orientation": { "enum": ["portrait", "landscape"] }
+      }
+    },
+    "pdf_meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "pdf_version",
+        "pages",
+        "encrypted",
+        "title",
+        "author",
+        "subject",
+        "keywords",
+        "creator",
+        "producer",
+        "creation_date",
+        "mod_date",
+        "created",
+        "modified",
+        "trapped",
+        "page_size",
+        "page_sizes",
+        "xmp",
+        "xmp_fields"
+      ],
+      "properties": {
+        "format": { "const": "pdf" },
+        "pdf_version": { "type": ["string", "null"] },
+        "pages": { "type": "integer", "minimum": 0 },
+        "encrypted": { "type": "boolean" },
+        "title": { "$ref": "#/$defs/nullable_string" },
+        "author": { "$ref": "#/$defs/nullable_string" },
+        "subject": { "$ref": "#/$defs/nullable_string" },
+        "keywords": { "$ref": "#/$defs/nullable_string" },
+        "creator": { "$ref": "#/$defs/nullable_string" },
+        "producer": { "$ref": "#/$defs/nullable_string" },
+        "creation_date": { "$ref": "#/$defs/nullable_string" },
+        "mod_date": { "$ref": "#/$defs/nullable_string" },
+        "created": { "$ref": "#/$defs/nullable_string" },
+        "modified": { "$ref": "#/$defs/nullable_string" },
+        "trapped": { "$ref": "#/$defs/nullable_string" },
+        "page_size": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/page_size" }
+          ]
+        },
+        "page_sizes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "width_pt",
+              "height_pt",
+              "width_mm",
+              "height_mm",
+              "label",
+              "orientation",
+              "count"
+            ],
+            "properties": {
+              "width_pt": { "type": "number", "exclusiveMinimum": 0 },
+              "height_pt": { "type": "number", "exclusiveMinimum": 0 },
+              "width_mm": { "type": "number", "exclusiveMinimum": 0 },
+              "height_mm": { "type": "number", "exclusiveMinimum": 0 },
+              "label": { "type": ["string", "null"] },
+              "orientation": { "enum": ["portrait", "landscape"] },
+              "count": { "type": "integer", "minimum": 1 }
+            }
+          }
+        },
+        "xmp": { "$ref": "#/$defs/nullable_string" },
+        "xmp_fields": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "docx_core": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "title",
+        "subject",
+        "creator",
+        "keywords",
+        "description",
+        "category",
+        "created",
+        "modified",
+        "last_modified_by",
+        "revision",
+        "last_printed",
+        "content_status"
+      ],
+      "properties": {
+        "title": { "$ref": "#/$defs/nullable_string" },
+        "subject": { "$ref": "#/$defs/nullable_string" },
+        "creator": { "$ref": "#/$defs/nullable_string" },
+        "keywords": { "$ref": "#/$defs/nullable_string" },
+        "description": { "$ref": "#/$defs/nullable_string" },
+        "category": { "$ref": "#/$defs/nullable_string" },
+        "created": { "$ref": "#/$defs/nullable_string" },
+        "modified": { "$ref": "#/$defs/nullable_string" },
+        "last_modified_by": { "$ref": "#/$defs/nullable_string" },
+        "revision": { "$ref": "#/$defs/nullable_string" },
+        "last_printed": { "$ref": "#/$defs/nullable_string" },
+        "content_status": { "$ref": "#/$defs/nullable_string" }
+      }
+    },
+    "docx_int_or_string": {
+      "type": ["integer", "string", "null"]
+    },
+    "docx_app": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "company": { "$ref": "#/$defs/nullable_string" },
+        "application": { "$ref": "#/$defs/nullable_string" },
+        "app_version": { "$ref": "#/$defs/nullable_string" },
+        "manager": { "$ref": "#/$defs/nullable_string" },
+        "template": { "$ref": "#/$defs/nullable_string" },
+        "pages": { "$ref": "#/$defs/docx_int_or_string" },
+        "words": { "$ref": "#/$defs/docx_int_or_string" },
+        "characters": { "$ref": "#/$defs/docx_int_or_string" },
+        "paragraphs": { "$ref": "#/$defs/docx_int_or_string" },
+        "lines": { "$ref": "#/$defs/docx_int_or_string" },
+        "total_time": { "$ref": "#/$defs/docx_int_or_string" },
+        "doc_security": { "$ref": "#/$defs/docx_int_or_string" }
+      }
+    },
+    "docx_meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "title",
+        "subject",
+        "creator",
+        "keywords",
+        "created",
+        "modified",
+        "last_modified_by",
+        "revision",
+        "company",
+        "application",
+        "app_version",
+        "category",
+        "description",
+        "content_status",
+        "last_printed",
+        "core",
+        "app",
+        "custom"
+      ],
+      "properties": {
+        "format": { "const": "docx" },
+        "title": { "$ref": "#/$defs/nullable_string" },
+        "subject": { "$ref": "#/$defs/nullable_string" },
+        "creator": { "$ref": "#/$defs/nullable_string" },
+        "keywords": { "$ref": "#/$defs/nullable_string" },
+        "created": { "$ref": "#/$defs/nullable_string" },
+        "modified": { "$ref": "#/$defs/nullable_string" },
+        "last_modified_by": { "$ref": "#/$defs/nullable_string" },
+        "revision": { "$ref": "#/$defs/nullable_string" },
+        "company": { "$ref": "#/$defs/nullable_string" },
+        "application": { "$ref": "#/$defs/nullable_string" },
+        "app_version": { "$ref": "#/$defs/nullable_string" },
+        "category": { "$ref": "#/$defs/nullable_string" },
+        "description": { "$ref": "#/$defs/nullable_string" },
+        "content_status": { "$ref": "#/$defs/nullable_string" },
+        "last_printed": { "$ref": "#/$defs/nullable_string" },
+        "core": { "$ref": "#/$defs/docx_core" },
+        "app": { "$ref": "#/$defs/docx_app" },
+        "custom": {
+          "type": "object",
+          "additionalProperties": {
+            "type": ["string", "integer", "number", "boolean", "null"]
+          }
+        }
+      }
+    }
+  }
+}

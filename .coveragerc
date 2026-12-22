@@ -1,0 +1,13 @@
+[run]
+source = doreader/scripts/doreader
+patch = subprocess
+parallel = true
+
+[report]
+omit =
+    doreader/scripts/doreader/cli.py
+    doreader/scripts/install.py
+    doreader/scripts/doreader.py
+show_missing = true
+skip_covered = true
+fail_under = 80

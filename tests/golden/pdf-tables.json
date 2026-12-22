@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0",
+  "format": "pdf",
+  "pages_total": 3,
+  "pages": [
+    1,
+    2,
+    3
+  ],
+  "count": 3,
+  "tables": [
+    {
+      "index": 1,
+      "page": 1,
+      "rows": 3,
+      "cols": 2,
+      "bbox": [
+        72.0,
+        60.0,
+        342.0,
+        138.0
+      ],
+      "file": "table-001.csv",
+      "merged": false,
+      "merged_cells": [],
+      "path": "<BUNDLE>\\tables\\table-001.csv"
+    },
+    {
+      "index": 2,
+      "page": 2,
+      "rows": 4,
+      "cols": 3,
+      "bbox": [
+        72.0,
+        60.0,
+        402.0,
+        164.0
+      ],
+      "file": "table-002.csv",
+      "merged": false,
+      "merged_cells": [],
+      "path": "<BUNDLE>\\tables\\table-002.csv"
+    },
+    {
+      "index": 3,
+      "page": 3,
+      "rows": 3,
+      "cols": 3,
+      "bbox": [
+        72.0,
+        60.0,
+        372.0,
+        138.0
+      ],
+      "file": "table-003.csv",
+      "merged": false,
+      "merged_cells": [],
+      "path": "<BUNDLE>\\tables\\table-003.csv"
+    }
+  ]
+}

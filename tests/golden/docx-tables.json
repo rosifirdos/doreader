@@ -1,0 +1,98 @@
+{
+  "schema_version": "1.0",
+  "format": "docx",
+  "sections": 2,
+  "count": 3,
+  "tables": [
+    {
+      "index": 1,
+      "section": 1,
+      "paragraph": 18,
+      "anchor": {
+        "section": 1,
+        "paragraph": 18,
+        "cell_path": []
+      },
+      "rows": 4,
+      "cols": 3,
+      "file": "table-001.csv",
+      "header_row": true,
+      "header_rows": [
+        0
+      ],
+      "merged": true,
+      "merged_cells": [
+        {
+          "row": 1,
+          "col": 0,
+          "rowspan": 1,
+          "colspan": 2,
+          "value": "Gabungan"
+        },
+        {
+          "row": 2,
+          "col": 0,
+          "rowspan": 2,
+          "colspan": 1,
+          "value": "Vertikal"
+        }
+      ],
+      "nested": false,
+      "parent": null,
+      "cell": null,
+      "path": "<BUNDLE>\\tables\\table-001.csv"
+    },
+    {
+      "index": 2,
+      "section": 1,
+      "paragraph": 18,
+      "anchor": {
+        "section": 1,
+        "paragraph": 18,
+        "cell_path": []
+      },
+      "rows": 2,
+      "cols": 2,
+      "file": "table-002.csv",
+      "header_row": false,
+      "header_rows": [],
+      "merged": false,
+      "merged_cells": [],
+      "nested": false,
+      "parent": null,
+      "cell": null,
+      "path": "<BUNDLE>\\tables\\table-002.csv"
+    },
+    {
+      "index": 3,
+      "section": 1,
+      "paragraph": 18,
+      "anchor": {
+        "section": 1,
+        "paragraph": 18,
+        "cell_path": [
+          {
+            "table": 2,
+            "row": 1,
+            "col": 1
+          }
+        ]
+      },
+      "rows": 2,
+      "cols": 2,
+      "file": "table-003.csv",
+      "header_row": false,
+      "header_rows": [],
+      "merged": false,
+      "merged_cells": [],
+      "nested": true,
+      "parent": 2,
+      "cell": [
+        1,
+        1
+      ],
+      "path": "<BUNDLE>\\tables\\table-003.csv"
+    }
+  ],
+  "notes": "Sel gabungan: teks disimpan di sel kiri-atas, sel tercakup dikosongkan sehingga jumlah kolom logis tetap. Tabel bersarang diekstrak sebagai entri terpisah dengan anchor.cell_path."
+}

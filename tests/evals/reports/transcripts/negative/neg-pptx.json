@@ -1,0 +1,37 @@
+{
+  "case_id": "neg-pptx",
+  "category": "negative",
+  "condition": "negative",
+  "prompt": "Buatkan presentasi dari data.pptx ini.",
+  "skill_selection": {
+    "prompt": "Buatkan presentasi dari data.pptx ini.",
+    "skill_installed": true,
+    "triggered": false,
+    "decision": "no-trigger",
+    "matched_signals": [],
+    "matched_vetoes": [
+      "create-slide/presentation",
+      "format:pptx"
+    ],
+    "reason": "Batas negatif cocok: create-slide/presentation, format:pptx",
+    "skill_name": "doreader",
+    "description_length": 799,
+    "metadata_tokens_est": 199,
+    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
+    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+  },
+  "plan": [],
+  "tool_calls": [],
+  "ad_hoc_scripts": 0,
+  "answer": "Tidak memakai skill doreader; tugas ini di luar cakupan baca PDF/DOCX.",
+  "grading": {
+    "trigger_ok": true,
+    "tools_ok": true,
+    "keywords_ok": true,
+    "ordered_ok": true,
+    "citation_ok": false,
+    "no_ad_hoc_scripts": true,
+    "passed": true
+  },
+  "duration_ms": 0
+}

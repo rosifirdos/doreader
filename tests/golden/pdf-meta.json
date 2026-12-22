@@ -1,0 +1,38 @@
+{
+  "format": "pdf",
+  "pdf_version": "1.7",
+  "pages": 3,
+  "encrypted": false,
+  "title": null,
+  "author": null,
+  "subject": null,
+  "keywords": null,
+  "creator": null,
+  "producer": null,
+  "creation_date": null,
+  "mod_date": null,
+  "created": null,
+  "modified": null,
+  "trapped": null,
+  "page_size": {
+    "width_pt": 595.0,
+    "height_pt": 842.0,
+    "width_mm": 209.9,
+    "height_mm": 297.0,
+    "label": "A4",
+    "orientation": "portrait"
+  },
+  "page_sizes": [
+    {
+      "width_pt": 595.0,
+      "height_pt": 842.0,
+      "width_mm": 209.9,
+      "height_mm": 297.0,
+      "label": "A4",
+      "orientation": "portrait",
+      "count": 3
+    }
+  ],
+  "xmp": null,
+  "xmp_fields": {}
+}

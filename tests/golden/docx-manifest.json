@@ -1,0 +1,234 @@
+{
+  "schema_version": "1.0",
+  "command": "read",
+  "status": "ok",
+  "source": {
+    "path": "<SAMPLE>",
+    "format": "docx",
+    "size_bytes": 43004,
+    "sha256": "<sha256>"
+  },
+  "output_dir": "<BUNDLE>",
+  "outputs": {
+    "bundle": "<BUNDLE>",
+    "content": "<BUNDLE>\\content.md",
+    "meta": "<BUNDLE>\\meta.json",
+    "manifest": "<BUNDLE>\\manifest.json",
+    "tables_json": "<BUNDLE>\\tables\\tables.json",
+    "tables": [
+      "<BUNDLE>\\tables\\table-001.csv",
+      "<BUNDLE>\\tables\\table-002.csv",
+      "<BUNDLE>\\tables\\table-003.csv"
+    ],
+    "images_json": "<BUNDLE>\\images\\images.json",
+    "images": [
+      "<BUNDLE>\\images\\image-001.png"
+    ],
+    "ocr": null
+  },
+  "counts": {
+    "sections": 2,
+    "tables": 3,
+    "images": 1,
+    "footnotes": 1,
+    "endnotes": 1,
+    "comments": 1,
+    "headers": 5,
+    "footers": 1
+  },
+  "warnings": [
+    "Tabel 1 berisi 2 sel gabungan (gridSpan/vMerge); teks disimpan di sel kiri-atas, sel tercakup dikosongkan (lihat merged_cells di tables.json).",
+    "Tabel 3 adalah tabel bersarang di dalam sel Tabel 2; diekstrak sebagai entri terpisah."
+  ],
+  "next": [],
+  "tracked_changes": "final",
+  "headers_footers": [
+    {
+      "index": 1,
+      "title_page": true,
+      "headers": {
+        "default": {
+          "present": true,
+          "linked_to_previous": false,
+          "part": "word/header1.xml",
+          "fields": [],
+          "text": "Header Bagian Satu"
+        },
+        "first": {
+          "present": true,
+          "linked_to_previous": false,
+          "part": "word/header2.xml",
+          "fields": [],
+          "text": "Header Pertama Satu"
+        },
+        "even": {
+          "present": true,
+          "linked_to_previous": false,
+          "part": "word/header3.xml",
+          "fields": [],
+          "text": "Header Genap Satu"
+        }
+      },
+      "footers": {
+        "default": {
+          "present": true,
+          "linked_to_previous": false,
+          "part": "word/footer1.xml",
+          "fields": [
+            "PAGE",
+            "NUMPAGES"
+          ],
+          "text": "Halaman {{PAGE}} dari {{NUMPAGES}}"
+        },
+        "first": {
+          "present": false,
+          "linked_to_previous": false,
+          "part": null,
+          "fields": [],
+          "text": null
+        },
+        "even": {
+          "present": false,
+          "linked_to_previous": false,
+          "part": null,
+          "fields": [],
+          "text": null
+        }
+      }
+    },
+    {
+      "index": 2,
+      "title_page": true,
+      "headers": {
+        "default": {
+          "present": true,
+          "linked_to_previous": false,
+          "part": "word/header4.xml",
+          "fields": [],
+          "text": "Header Bagian Dua"
+        },
+        "first": {
+          "present": true,
+          "linked_to_previous": false,
+          "part": "word/header5.xml",
+          "fields": [],
+          "text": "Header Pertama Dua"
+        },
+        "even": {
+          "present": true,
+          "linked_to_previous": true,
+          "part": "word/header3.xml",
+          "fields": [],
+          "text": "Header Genap Satu"
+        }
+      },
+      "footers": {
+        "default": {
+          "present": true,
+          "linked_to_previous": true,
+          "part": "word/footer1.xml",
+          "fields": [
+            "PAGE",
+            "NUMPAGES"
+          ],
+          "text": "Halaman {{PAGE}} dari {{NUMPAGES}}"
+        },
+        "first": {
+          "present": false,
+          "linked_to_previous": true,
+          "part": null,
+          "fields": [],
+          "text": null
+        },
+        "even": {
+          "present": false,
+          "linked_to_previous": true,
+          "part": null,
+          "fields": [],
+          "text": null
+        }
+      }
+    }
+  ],
+  "comments": [
+    {
+      "id": "0",
+      "author": "Budi",
+      "date": "2026-01-12T09:00:00Z",
+      "date_display": "2026-01-12",
+      "initials": "B",
+      "text": "Perbaiki angka ini.",
+      "anchor": {
+        "section": 1,
+        "paragraph": 16
+      }
+    }
+  ],
+  "footnotes": [
+    {
+      "number": 1,
+      "id": "1",
+      "text": "Catatan kaki pertama."
+    }
+  ],
+  "endnotes": [
+    {
+      "number": 1,
+      "id": "1",
+      "text": "Catatan akhir pertama."
+    }
+  ],
+  "images": [
+    {
+      "index": 1,
+      "file": "image-001.png",
+      "format": "png",
+      "width": 40,
+      "height": 20,
+      "size_bytes": 113,
+      "sha256": "<sha256>",
+      "anchor": {
+        "section": 1,
+        "paragraph": 18,
+        "cell_path": []
+      },
+      "alt": "Logo sintetis",
+      "path": "<BUNDLE>\\images\\image-001.png",
+      "occurrences": [
+        {
+          "image_index": 1,
+          "file": "image-001.png",
+          "sha256": "<sha256>",
+          "anchor": {
+            "section": 1,
+            "paragraph": 18,
+            "cell_path": []
+          },
+          "alt": "Logo sintetis",
+          "duplicate": false,
+          "path": "<BUNDLE>\\images\\image-001.png",
+          "text": null
+        }
+      ],
+      "text": null,
+      "ocr": null
+    }
+  ],
+  "image_occurrences": [
+    {
+      "image_index": 1,
+      "file": "image-001.png",
+      "sha256": "<sha256>",
+      "anchor": {
+        "section": 1,
+        "paragraph": 18,
+        "cell_path": []
+      },
+      "alt": "Logo sintetis",
+      "duplicate": false,
+      "path": "<BUNDLE>\\images\\image-001.png",
+      "text": null
+    }
+  ],
+  "embedded_objects": []
+}

@@ -1,0 +1,51 @@
+{
+  "format": "docx",
+  "title": "Laporan Lengkap Sintetis",
+  "subject": "Uji Epic E5",
+  "creator": "Tim Doreader",
+  "keywords": "laporan, uji, docx",
+  "created": "2026-01-12T09:00:00Z",
+  "modified": "2026-01-13T10:30:00Z",
+  "last_modified_by": "Budi",
+  "revision": "3",
+  "company": "PT Sintetis Nusantara",
+  "application": "Microsoft Macintosh Word",
+  "app_version": "14.0000",
+  "category": "Pengujian",
+  "description": "Fixture DOCX lengkap untuk pengujian E5.",
+  "content_status": null,
+  "last_printed": null,
+  "core": {
+    "title": "Laporan Lengkap Sintetis",
+    "subject": "Uji Epic E5",
+    "creator": "Tim Doreader",
+    "keywords": "laporan, uji, docx",
+    "description": "Fixture DOCX lengkap untuk pengujian E5.",
+    "category": "Pengujian",
+    "created": "2026-01-12T09:00:00Z",
+    "modified": "2026-01-13T10:30:00Z",
+    "last_modified_by": "Budi",
+    "revision": "3",
+    "last_printed": null,
+    "content_status": null
+  },
+  "app": {
+    "template": "Normal.dotm",
+    "total_time": 0,
+    "pages": 1,
+    "words": 0,
+    "characters": 0,
+    "application": "Microsoft Macintosh Word",
+    "doc_security": 0,
+    "lines": 0,
+    "paragraphs": 0,
+    "manager": null,
+    "company": "PT Sintetis Nusantara",
+    "app_version": "14.0000"
+  },
+  "custom": {
+    "Departemen": "Keuangan",
+    "Tingkat": "Rahasia",
+    "Revisi": 7
+  }
+}

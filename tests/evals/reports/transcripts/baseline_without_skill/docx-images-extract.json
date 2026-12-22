@@ -1,0 +1,47 @@
+{
+  "case_id": "docx-images-extract",
+  "category": "docx-images",
+  "condition": "baseline_without_skill",
+  "prompt": "Ekstrak semua gambar dari dokumen Word images.docx ini.",
+  "skill_selection": {
+    "prompt": "Ekstrak semua gambar dari dokumen Word images.docx ini.",
+    "skill_installed": false,
+    "triggered": false,
+    "decision": "no-trigger",
+    "matched_signals": [],
+    "matched_vetoes": [],
+    "reason": "Skill tidak terpasang pada baseline (tanpa skill).",
+    "skill_name": null,
+    "description_length": 0,
+    "metadata_tokens_est": 0,
+    "skill_md_sha256": "",
+    "triggers_md_sha256": ""
+  },
+  "plan": [
+    "builtin_reader <SAMPLES>\\images.docx"
+  ],
+  "tool_calls": [
+    {
+      "tool": "builtin_reader",
+      "args": [
+        "<SAMPLES>\\images.docx"
+      ],
+      "exit_code": 0,
+      "duration_ms": 0,
+      "status": "ok",
+      "warnings": []
+    }
+  ],
+  "ad_hoc_scripts": 0,
+  "answer": "Alat baca bawaan tidak menyediakan ekstraksi terstruktur (tabel/gambar/OCR/batch) untuk tugas ini.",
+  "grading": {
+    "trigger_ok": true,
+    "tools_ok": true,
+    "keywords_ok": false,
+    "ordered_ok": true,
+    "citation_ok": false,
+    "no_ad_hoc_scripts": true,
+    "passed": false
+  },
+  "duration_ms": 0
+}

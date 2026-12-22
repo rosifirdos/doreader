@@ -1,0 +1,57 @@
+{
+  "case_id": "docx-images-extract",
+  "category": "docx-images",
+  "condition": "zero_prompt",
+  "prompt": "Ekstrak semua gambar dari dokumen Word images.docx ini.",
+  "skill_selection": {
+    "prompt": "Ekstrak semua gambar dari dokumen Word images.docx ini.",
+    "skill_installed": true,
+    "triggered": true,
+    "decision": "trigger",
+    "matched_signals": [
+      "file-extension:pdf/docx/doc",
+      "format:pdf/docx/word",
+      "document-noun",
+      "need:table/metadata/outline/image/page/batch"
+    ],
+    "matched_vetoes": [],
+    "reason": "Sinyal tugas dokumen cocok: file-extension:pdf/docx/doc, format:pdf/docx/word, document-noun, need:table/metadata/outline/image/page/batch",
+    "skill_name": "doreader",
+    "description_length": 799,
+    "metadata_tokens_est": 199,
+    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
+    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+  },
+  "plan": [
+    "doreader images <SAMPLES>\\images.docx --out <RUNS>\\zero_prompt\\docx-images-extract\\out --format json"
+  ],
+  "tool_calls": [
+    {
+      "tool": "doreader",
+      "args": [
+        "images",
+        "<SAMPLES>\\images.docx",
+        "--out",
+        "<RUNS>\\zero_prompt\\docx-images-extract\\out",
+        "--format",
+        "json"
+      ],
+      "exit_code": 0,
+      "duration_ms": 1128,
+      "status": "ok",
+      "warnings": []
+    }
+  ],
+  "ad_hoc_scripts": 0,
+  "answer": "Ditemukan 3 gambar unik dan 5 kemunculan. \nimage-001.png (png, 40x20, alt: Logo merah) [Gambar 1, bagian 1 par. 2]\nimage-002.jpg (jpg, 60x30, alt: Grafik hijau) [Gambar 2, bagian 1 par. 3]\nimage-003.png (png, 80x40, alt: Foto tabel) [Gambar 3, bagian 1 par. 3]",
+  "grading": {
+    "trigger_ok": true,
+    "tools_ok": true,
+    "keywords_ok": true,
+    "ordered_ok": true,
+    "citation_ok": true,
+    "no_ad_hoc_scripts": true,
+    "passed": true
+  },
+  "duration_ms": 1148
+}

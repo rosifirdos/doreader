@@ -1,0 +1,47 @@
+{
+  "case_id": "docx-read-rich",
+  "category": "docx",
+  "condition": "baseline_without_skill",
+  "prompt": "Ringkas dokumen Word lengkap rich.docx ini.",
+  "skill_selection": {
+    "prompt": "Ringkas dokumen Word lengkap rich.docx ini.",
+    "skill_installed": false,
+    "triggered": false,
+    "decision": "no-trigger",
+    "matched_signals": [],
+    "matched_vetoes": [],
+    "reason": "Skill tidak terpasang pada baseline (tanpa skill).",
+    "skill_name": null,
+    "description_length": 0,
+    "metadata_tokens_est": 0,
+    "skill_md_sha256": "",
+    "triggers_md_sha256": ""
+  },
+  "plan": [
+    "builtin_reader <SAMPLES>\\rich.docx"
+  ],
+  "tool_calls": [
+    {
+      "tool": "builtin_reader",
+      "args": [
+        "<SAMPLES>\\rich.docx"
+      ],
+      "exit_code": 0,
+      "duration_ms": 0,
+      "status": "ok",
+      "warnings": []
+    }
+  ],
+  "ad_hoc_scripts": 0,
+  "answer": "Hasil alat baca bawaan: Laporan Lengkap\nParagraf dengan tebal dan miring serta keduanya.\nTautan Luar dan Ke Bagian Dua\nHeading dari Outline\nPoin bullet pertama\nSub poin bullet\nPoin bernomor pertama\nSub poin bernomor\nPoin bernomor kedua\nParagraf sebelum jeda halaman.\nParagraf sesudah jeda halaman.\nParagraf dengan catatan kaki\nParagraf dengan catatan akhir\nKalimat yang memerlukan komentar.\nKalimat  normal  final.\nBab Dua\nParagraf bagian kedua. [bagian 1]",
+  "grading": {
+    "trigger_ok": true,
+    "tools_ok": true,
+    "keywords_ok": true,
+    "ordered_ok": true,
+    "citation_ok": true,
+    "no_ad_hoc_scripts": true,
+    "passed": true
+  },
+  "duration_ms": 44
+}

@@ -34,4 +34,15 @@ jobs:
         run: ruff check .
 
       - name: Test (pytest)
+        if: matrix.os != 'ubuntu-latest' || matrix.python-version != '3.12'
         run: pytest
+
+      - name: Test with coverage (pytest + subprocess patch)
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: coverage run -m pytest
+
+      - name: Coverage report (core extraction >= 80%)
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
+        run: |
+          coverage combine
+          coverage report --fail-under=80

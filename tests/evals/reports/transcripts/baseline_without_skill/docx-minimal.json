@@ -1,0 +1,47 @@
+{
+  "case_id": "docx-minimal",
+  "category": "docx",
+  "condition": "baseline_without_skill",
+  "prompt": "Apa isi file Word minimal.docx ini?",
+  "skill_selection": {
+    "prompt": "Apa isi file Word minimal.docx ini?",
+    "skill_installed": false,
+    "triggered": false,
+    "decision": "no-trigger",
+    "matched_signals": [],
+    "matched_vetoes": [],
+    "reason": "Skill tidak terpasang pada baseline (tanpa skill).",
+    "skill_name": null,
+    "description_length": 0,
+    "metadata_tokens_est": 0,
+    "skill_md_sha256": "",
+    "triggers_md_sha256": ""
+  },
+  "plan": [
+    "builtin_reader <SAMPLES>\\minimal.docx"
+  ],
+  "tool_calls": [
+    {
+      "tool": "builtin_reader",
+      "args": [
+        "<SAMPLES>\\minimal.docx"
+      ],
+      "exit_code": 0,
+      "duration_ms": 0,
+      "status": "ok",
+      "warnings": []
+    }
+  ],
+  "ad_hoc_scripts": 0,
+  "answer": "Hasil alat baca bawaan: Dokumen minimal hanya berisi paragraf.\nParagraf kedua tanpa tabel, gambar, atau header. [bagian 1]",
+  "grading": {
+    "trigger_ok": true,
+    "tools_ok": true,
+    "keywords_ok": true,
+    "ordered_ok": true,
+    "citation_ok": true,
+    "no_ad_hoc_scripts": true,
+    "passed": true
+  },
+  "duration_ms": 24
+}

@@ -5,6 +5,11 @@ Dokumen ini menjelaskan kontrak output. Skema JSON mesin untuk envelope ada di
 
 ## Envelope JSON (semua perintah `--format json`)
 
+CLI mencetak envelope sebagai JSON satu baris yang padat (tanpa indentasi) untuk
+menghemat token agen (NFR-07); contoh di bawah diformat agar mudah dibaca. Berkas
+artefak di folder output (`manifest.json`, `meta.json`, `tables.json`, dll.) tetap
+ditulis rapi dengan indentasi 2 spasi.
+
 ```json
 {
   "schema_version": "1.0",

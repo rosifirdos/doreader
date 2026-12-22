@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://doreader.local/schema/tables.schema.json",
+  "title": "doreader tables.json",
+  "description": "On-disk tables/tables.json for PDF and DOCX extraction (E3/E5, FR-20, FR-43).",
+  "oneOf": [
+    { "$ref": "#/$defs/pdf_tables" },
+    { "$ref": "#/$defs/docx_tables" }
+  ],
+  "$defs": {
+    "merged_cell": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["row", "col", "rowspan", "colspan", "value"],
+      "properties": {
+        "row": { "type": "integer", "minimum": 0 },
+        "col": { "type": "integer", "minimum": 0 },
+        "rowspan": { "type": "integer", "minimum": 1 },
+        "colspan": { "type": "integer", "minimum": 1 },
+        "value": { "type": "string" }
+      }
+    },
+    "csv_filename": {
+      "type": "string",
+      "pattern": "^table-[0-9]{3,}\\.csv$"
+    },
+    "pdf_table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "page",
+        "rows",
+        "cols",
+        "bbox",
+        "file",
+        "merged",
+        "merged_cells",
+        "path"
+      ],
+      "properties": {
+        "index": { "type": "integer", "minimum": 1 },
+        "page": { "type": "integer", "minimum": 1 },
+        "rows": { "type": "integer", "minimum": 1 },
+        "cols": { "type": "integer", "minimum": 1 },
+        "bbox": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": { "type": "number" }
+        },
+        "file": { "$ref": "#/$defs/csv_filename" },
+        "merged": { "type": "boolean" },
+        "merged_cells": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/merged_cell" }
+        },
+        "path": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "merged": { "const": true } }, "required": ["merged"] },
+          "then": { "properties": { "merged_cells": { "minItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "merged": { "const": false } }, "required": ["merged"] },
+          "then": { "properties": { "merged_cells": { "maxItems": 0 } } }
+        }
+      ]
+    },
+    "pdf_tables": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "format",
+        "pages_total",
+        "pages",
+        "count",
+        "tables"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "format": { "const": "pdf" },
+        "pages_total": { "type": "integer", "minimum": 0 },
+        "pages": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "count": { "type": "integer", "minimum": 0 },
+        "tables": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/pdf_table" }
+        }
+      }
+    },
+    "cell_path_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["table", "row", "col"],
+      "properties": {
+        "table": { "type": "integer", "minimum": 1 },
+        "row": { "type": "integer", "minimum": 0 },
+        "col": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "slide_anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["section", "paragraph", "cell_path"],
+      "properties": {
+        "section": { "type": "integer", "minimum": 1 },
+        "paragraph": { "type": "integer", "minimum": 0 },
+        "cell_path": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/cell_path_entry" }
+        }
+      }
+    },
+    "docx_table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "section",
+        "paragraph",
+        "anchor",
+        "rows",
+        "cols",
+        "file",
+        "header_row",
+        "header_rows",
+        "merged",
+        "merged_cells",
+        "nested",
+        "parent",
+        "cell",
+        "path"
+      ],
+      "properties": {
+        "index": { "type": "integer", "minimum": 1 },
+        "section": { "type": "integer", "minimum": 1 },
+        "paragraph": { "type": "integer", "minimum": 0 },
+        "anchor": { "$ref": "#/$defs/slide_anchor" },
+        "rows": { "type": "integer", "minimum": 1 },
+        "cols": { "type": "integer", "minimum": 1 },
+        "file": { "$ref": "#/$defs/csv_filename" },
+        "header_row": { "type": "boolean" },
+        "header_rows": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 }
+        },
+        "merged": { "type": "boolean" },
+        "merged_cells": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/merged_cell" }
+        },
+        "nested": { "type": "boolean" },
+        "parent": { "type": ["integer", "null"], "minimum": 1 },
+        "cell": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": { "type": "integer", "minimum": 0 }
+            }
+          ]
+        },
+        "path": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "header_row": { "const": true } }, "required": ["header_row"] },
+          "then": { "properties": { "header_rows": { "minItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "header_row": { "const": false } }, "required": ["header_row"] },
+          "then": { "properties": { "header_rows": { "maxItems": 0 } } }
+        },
+        {
+          "if": { "properties": { "nested": { "const": true } }, "required": ["nested"] },
+          "then": {
+            "properties": {
+              "parent": { "type": "integer", "minimum": 1 },
+              "cell": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": { "type": "integer", "minimum": 0 }
+              },
+              "anchor": {
+                "properties": { "cell_path": { "minItems": 1 } }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "nested": { "const": false } }, "required": ["nested"] },
+          "then": {
+            "properties": {
+              "parent": { "type": "null" },
+              "cell": { "type": "null" }
+            }
+          }
+        }
+      ]
+    },
+    "docx_tables": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "format",
+        "sections",
+        "count",
+        "tables",
+        "notes"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "format": { "const": "docx" },
+        "sections": { "type": "integer", "minimum": 0 },
+        "count": { "type": "integer", "minimum": 0 },
+        "tables": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/docx_table" }
+        },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

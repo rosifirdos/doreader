@@ -216,9 +216,9 @@ def make_envelope(
 
 
 def render_json(envelope: dict[str, Any]) -> str:
-    """Render an envelope as pretty UTF-8 JSON."""
+    """Render an envelope as compact single-line UTF-8 JSON (NFR-07 token efficiency)."""
 
-    return json.dumps(envelope, ensure_ascii=False, indent=2)
+    return json.dumps(envelope, ensure_ascii=False, separators=(",", ":"))
 
 
 def render_error_markdown(error: DoreaderError | dict[str, Any]) -> str:

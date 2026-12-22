@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "command": "read",
+  "status": "ok",
+  "source": {
+    "path": "<SAMPLE>",
+    "format": "pdf",
+    "size_bytes": 13500,
+    "sha256": "<sha256>"
+  },
+  "output_dir": "<BUNDLE>",
+  "outputs": {
+    "bundle": "<BUNDLE>",
+    "content": "<BUNDLE>\\content.md",
+    "meta": "<BUNDLE>\\meta.json",
+    "manifest": "<BUNDLE>\\manifest.json",
+    "tables_json": "<BUNDLE>\\tables\\tables.json",
+    "tables": [
+      "<BUNDLE>\\tables\\table-001.csv",
+      "<BUNDLE>\\tables\\table-002.csv",
+      "<BUNDLE>\\tables\\table-003.csv"
+    ],
+    "images_json": null,
+    "images": [],
+    "ocr": null
+  },
+  "counts": {
+    "pages": 3,
+    "tables": 3,
+    "images": 0
+  },
+  "warnings": [],
+  "next": []
+}

@@ -1,0 +1,74 @@
+{
+  "case_id": "pdf-text-pages",
+  "category": "pdf-text",
+  "condition": "zero_prompt",
+  "prompt": "Kutip isi halaman 5 sampai 6 dari long.pdf.",
+  "skill_selection": {
+    "prompt": "Kutip isi halaman 5 sampai 6 dari long.pdf.",
+    "skill_installed": true,
+    "triggered": true,
+    "decision": "trigger",
+    "matched_signals": [
+      "file-extension:pdf/docx/doc",
+      "format:pdf/docx/word",
+      "need:table/metadata/outline/image/page/batch"
+    ],
+    "matched_vetoes": [],
+    "reason": "Sinyal tugas dokumen cocok: file-extension:pdf/docx/doc, format:pdf/docx/word, need:table/metadata/outline/image/page/batch",
+    "skill_name": "doreader",
+    "description_length": 799,
+    "metadata_tokens_est": 199,
+    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
+    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+  },
+  "plan": [
+    "doreader inspect <SAMPLES>\\long.pdf --format json",
+    "doreader read <SAMPLES>\\long.pdf --out <RUNS>\\zero_prompt\\pdf-text-pages\\out --format json --pages 5-6"
+  ],
+  "tool_calls": [
+    {
+      "tool": "doreader",
+      "args": [
+        "inspect",
+        "<SAMPLES>\\long.pdf",
+        "--format",
+        "json"
+      ],
+      "exit_code": 0,
+      "duration_ms": 756,
+      "status": "ok",
+      "warnings": []
+    },
+    {
+      "tool": "doreader",
+      "args": [
+        "read",
+        "<SAMPLES>\\long.pdf",
+        "--out",
+        "<RUNS>\\zero_prompt\\pdf-text-pages\\out",
+        "--format",
+        "json",
+        "--pages",
+        "5-6"
+      ],
+      "exit_code": 0,
+      "duration_ms": 1547,
+      "status": "ok",
+      "warnings": [
+        "Tidak ada tabel yang terdeteksi pada halaman yang dipilih; gunakan 'doreader pages' untuk pemeriksaan visual: doreader pages \"<SAMPLES>\\long.pdf\" --pages 5-6 --dpi 150 --out \"<RUNS>\\zero_prompt\\pdf-text-pages\\out\\pages\""
+      ]
+    }
+  ],
+  "ad_hoc_scripts": 0,
+  "answer": "Ringkasan long.pdf (20 halaman):\n<!-- page: 5 -->\nHalaman 5: Laporan sintetis doreader (kode H005).\nTabel 5: Anggaran (juta rupiah)\n<!-- /page -->\n\n<!-- page: 6 -->\nHalaman 6: Laporan sintetis doreader (kode H006).\nTabel 6: Anggaran (juta rupiah)\n<!-- /page -->\nTotal 20 halaman. Sitasi: [hal. 5] [hal. 6]",
+  "grading": {
+    "trigger_ok": true,
+    "tools_ok": true,
+    "keywords_ok": true,
+    "ordered_ok": true,
+    "citation_ok": true,
+    "no_ad_hoc_scripts": true,
+    "passed": true
+  },
+  "duration_ms": 2316
+}

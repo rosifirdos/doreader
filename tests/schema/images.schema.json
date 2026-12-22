@@ -1,0 +1,249 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://doreader.local/schema/images.schema.json",
+  "title": "doreader images.json",
+  "description": "On-disk images/images.json for PDF and DOCX extraction (E3/E6, FR-24, FR-50..FR-54).",
+  "oneOf": [
+    { "$ref": "#/$defs/pdf_images" },
+    { "$ref": "#/$defs/docx_images" }
+  ],
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "image_filename": {
+      "type": "string",
+      "pattern": "^image-[0-9]{3,}\\.[a-z0-9]{2,5}$"
+    },
+    "pdf_image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "file",
+        "format",
+        "width",
+        "height",
+        "size_bytes",
+        "sha256",
+        "page",
+        "pages",
+        "xrefs",
+        "path"
+      ],
+      "properties": {
+        "index": { "type": "integer", "minimum": 1 },
+        "file": { "$ref": "#/$defs/image_filename" },
+        "format": { "type": "string", "minLength": 1 },
+        "width": { "type": "integer", "minimum": 0 },
+        "height": { "type": "integer", "minimum": 0 },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "page": { "type": "integer", "minimum": 1 },
+        "pages": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "xrefs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "integer", "minimum": 0 }
+        },
+        "path": { "type": "string", "minLength": 1 }
+      }
+    },
+    "pdf_images": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "format",
+        "pages_total",
+        "pages",
+        "count",
+        "images"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "format": { "const": "pdf" },
+        "pages_total": { "type": "integer", "minimum": 0 },
+        "pages": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "count": { "type": "integer", "minimum": 0 },
+        "images": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/pdf_image" }
+        }
+      }
+    },
+    "cell_path_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["table", "row", "col"],
+      "properties": {
+        "table": { "type": "integer", "minimum": 1 },
+        "row": { "type": "integer", "minimum": 0 },
+        "col": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "anchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["section", "paragraph", "cell_path"],
+      "properties": {
+        "section": { "type": "integer", "minimum": 1 },
+        "paragraph": { "type": "integer", "minimum": 0 },
+        "cell_path": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/cell_path_entry" }
+        }
+      }
+    },
+    "occurrence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "image_index",
+        "file",
+        "sha256",
+        "anchor",
+        "alt",
+        "duplicate",
+        "path",
+        "text"
+      ],
+      "properties": {
+        "image_index": { "type": "integer", "minimum": 1 },
+        "file": { "$ref": "#/$defs/image_filename" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "anchor": { "$ref": "#/$defs/anchor" },
+        "alt": { "type": ["string", "null"] },
+        "duplicate": { "type": "boolean" },
+        "path": { "type": "string", "minLength": 1 },
+        "text": { "type": ["string", "null"] }
+      }
+    },
+    "ocr_info": {
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text", "confidence", "backend", "lang"],
+          "properties": {
+            "text": { "type": "string" },
+            "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+            "backend": { "type": "string" },
+            "lang": { "type": "string" }
+          }
+        }
+      ]
+    },
+    "docx_image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "file",
+        "format",
+        "width",
+        "height",
+        "size_bytes",
+        "sha256",
+        "anchor",
+        "alt",
+        "path",
+        "occurrences",
+        "text",
+        "ocr"
+      ],
+      "properties": {
+        "index": { "type": "integer", "minimum": 1 },
+        "file": { "$ref": "#/$defs/image_filename" },
+        "format": { "type": "string", "minLength": 1 },
+        "width": { "type": "integer", "minimum": 0 },
+        "height": { "type": "integer", "minimum": 0 },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "anchor": { "$ref": "#/$defs/anchor" },
+        "alt": { "type": ["string", "null"] },
+        "path": { "type": "string", "minLength": 1 },
+        "occurrences": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/occurrence" }
+        },
+        "text": { "type": ["string", "null"] },
+        "ocr": { "$ref": "#/$defs/ocr_info" }
+      }
+    },
+    "embedded_object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "anchor", "name", "alt"],
+      "properties": {
+        "type": { "enum": ["ole", "chart", "smartart"] },
+        "anchor": { "$ref": "#/$defs/anchor" },
+        "name": { "type": ["string", "null"] },
+        "alt": { "type": ["string", "null"] },
+        "prog_id": { "type": "string" },
+        "part": { "type": ["string", "null"] }
+      }
+    },
+    "docx_ocr_block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "available", "backend", "lang", "languages"],
+      "properties": {
+        "enabled": { "const": true },
+        "available": { "type": "boolean" },
+        "backend": { "type": ["string", "null"] },
+        "lang": { "type": "string" },
+        "languages": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "docx_images": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "format",
+        "sections",
+        "count",
+        "occurrence_count",
+        "images",
+        "occurrences",
+        "embedded_objects"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "format": { "const": "docx" },
+        "sections": { "type": "integer", "minimum": 0 },
+        "count": { "type": "integer", "minimum": 0 },
+        "occurrence_count": { "type": "integer", "minimum": 0 },
+        "images": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/docx_image" }
+        },
+        "occurrences": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/occurrence" }
+        },
+        "embedded_objects": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/embedded_object" }
+        },
+        "ocr": {
+          "anyOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/docx_ocr_block" }
+          ]
+        }
+      }
+    }
+  }
+}

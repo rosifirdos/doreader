@@ -3,10 +3,12 @@
 Agent Skill + Python CLI untuk membaca, mengekstrak, dan mengubah dokumen **PDF** dan **DOCX**
 menjadi teks, tabel, metadata, gambar, dan bundle terstruktur — tanpa menulis skrip ad-hoc.
 
-> Status: **E8 (integrasi agent: aktivasi otomatis, `SKILL.md` & references)** — semua perintah
-> aktif, termasuk aktivasi otomatis dari `description`, skrip instalasi `scripts/install.py`,
-> referensi pemicu (`references/triggers.md`), dan snippet routing `assets/agents-snippet.md`.
-> PDF: `doctor`,
+> Status: **E9 (pengujian, QA & evaluasi agent)** — semua perintah, aktivasi otomatis dari
+> `description`, instalasi (`scripts/install.py`), referensi pemicu, serta QA lengkap: fixture
+> sintetis, unit/integration/golden/schema/security tests, CI matrix 3 OS × Python 3.10–3.13,
+> coverage modul inti ≥80%, eval agent tersimpan (`tests/evals/reports/`: success rate 100%,
+> zero-prompt auto-activation 100%, false positive 0%, 0 skrip ad-hoc, prompt injection
+> dilaporkan sebagai konten), dan laporan benchmark NFR-02/NFR-07. PDF: `doctor`,
 > `inspect`, `read` (bundle `content.md`, `meta.json`, `tables/`, `manifest.json`, opsional
 > `images/` dan `ocr.json`), `text`, `tables` (CSV + `tables.json` + Markdown, deteksi sel
 > gabungan), `metadata`, `outline`, `images` (dedupe sha256 + `images.json`), `pages` (render
@@ -90,7 +92,9 @@ doreader/                  # folder skill — cukup salin folder ini ke direktor
 │   └── doreader/          # paket Python (cli, result, detect, doctor, util, pdf, docx, ocr, pipeline)
 ├── references/            # referensi perintah, skema output, resep, OCR, pemicu, troubleshooting
 └── assets/agents-snippet.md  # template opsional routing untuk AGENTS.md/CLAUDE.md
-tests/                     # unit, integration, schema, fixtures
+tests/                     # unit, integration, schema, security, golden, fixtures, evals
+├── evals/                 # eval suite agent + laporan/transkrip + benchmark
+└── golden/                # golden output (content.md, tabel CSV, JSON ternormalisasi)
 ```
 
 ## Instalasi skill
@@ -164,6 +168,13 @@ New-Item -ItemType SymbolicLink -Path "$HOME\.claude\skills\doreader" -Target (R
 pip install -e ".[dev]"
 pytest
 ruff check .
+
+# Coverage modul ekstraksi inti (≥80%; config di .coveragerc, patch subprocess)
+coverage run -m pytest && coverage combine && coverage report
+
+# Regenerasi laporan eval agent + benchmark (tersimpan di tests/evals/reports/)
+python tests/evals/runner.py
+python tests/evals/benchmark.py
 ```
 
 ## Lisensi

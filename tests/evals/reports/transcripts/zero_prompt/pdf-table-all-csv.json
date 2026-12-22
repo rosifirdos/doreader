@@ -1,0 +1,56 @@
+{
+  "case_id": "pdf-table-all-csv",
+  "category": "pdf-tables",
+  "condition": "zero_prompt",
+  "prompt": "Ekstrak semua tabel tables.pdf ke CSV lalu tampilkan ringkasannya.",
+  "skill_selection": {
+    "prompt": "Ekstrak semua tabel tables.pdf ke CSV lalu tampilkan ringkasannya.",
+    "skill_installed": true,
+    "triggered": true,
+    "decision": "trigger",
+    "matched_signals": [
+      "file-extension:pdf/docx/doc",
+      "format:pdf/docx/word",
+      "need:table/metadata/outline/image/page/batch"
+    ],
+    "matched_vetoes": [],
+    "reason": "Sinyal tugas dokumen cocok: file-extension:pdf/docx/doc, format:pdf/docx/word, need:table/metadata/outline/image/page/batch",
+    "skill_name": "doreader",
+    "description_length": 799,
+    "metadata_tokens_est": 199,
+    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
+    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+  },
+  "plan": [
+    "doreader tables <SAMPLES>\\tables.pdf --out <RUNS>\\zero_prompt\\pdf-table-all-csv\\out --format json"
+  ],
+  "tool_calls": [
+    {
+      "tool": "doreader",
+      "args": [
+        "tables",
+        "<SAMPLES>\\tables.pdf",
+        "--out",
+        "<RUNS>\\zero_prompt\\pdf-table-all-csv\\out",
+        "--format",
+        "json"
+      ],
+      "exit_code": 0,
+      "duration_ms": 1489,
+      "status": "ok",
+      "warnings": []
+    }
+  ],
+  "ad_hoc_scripts": 0,
+  "answer": "Ditemukan 3 tabel (tanpa peringatan).\n[Tabel 1, hal. 1] table-001.csv:\nItem,Nilai\nAnggaran,100\nRealisasi,90\n[Tabel 2, hal. 2] table-002.csv:\nKode,Nama,Status\nA-01,Pembelian,Selesai\nA-02,Penjualan,Proses\nA-03,Gudang,Selesai\n[Tabel 3, hal. 3] table-003.csv:\nKuartal,Pendapatan,Beban\nQ1,1000,800\nQ2,1200,900",
+  "grading": {
+    "trigger_ok": true,
+    "tools_ok": true,
+    "keywords_ok": true,
+    "ordered_ok": true,
+    "citation_ok": true,
+    "no_ad_hoc_scripts": true,
+    "passed": true
+  },
+  "duration_ms": 1496
+}

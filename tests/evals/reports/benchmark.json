@@ -1,0 +1,145 @@
+{
+  "schema_version": "1.0",
+  "epic": "E9",
+  "description": "NFR-02 performance & NFR-07 token efficiency benchmark (outside OCR).",
+  "environment": {
+    "python": "3.10.0",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "cpu_count": 8
+  },
+  "targets": {
+    "inspect_seconds": 1.0,
+    "pdf_100_pages_text_seconds": 10.0,
+    "docx_1mb_read_seconds": 3.0,
+    "batch_50_files_jobs4_seconds": 60.0,
+    "inspect_estimated_tokens": 400,
+    "inspect_estimated_tokens_max": 440,
+    "read_default_chars": 40000
+  },
+  "inspect": {
+    "single.pdf": {
+      "runs": 3,
+      "times_seconds": [
+        0.7368,
+        0.7322,
+        0.7218
+      ],
+      "median_seconds": 0.7322,
+      "min_seconds": 0.7218,
+      "max_seconds": 0.7368,
+      "stdout_chars": 1321,
+      "estimated_tokens": 330
+    },
+    "sample.pdf": {
+      "runs": 3,
+      "times_seconds": [
+        0.7594,
+        0.7322,
+        0.7001
+      ],
+      "median_seconds": 0.7322,
+      "min_seconds": 0.7001,
+      "max_seconds": 0.7594,
+      "stdout_chars": 1363,
+      "estimated_tokens": 340
+    },
+    "tables.pdf": {
+      "runs": 3,
+      "times_seconds": [
+        0.7622,
+        0.7379,
+        0.7163
+      ],
+      "median_seconds": 0.7379,
+      "min_seconds": 0.7163,
+      "max_seconds": 0.7622,
+      "stdout_chars": 1407,
+      "estimated_tokens": 351
+    },
+    "rich.docx": {
+      "runs": 3,
+      "times_seconds": [
+        0.8828,
+        0.876,
+        0.8848
+      ],
+      "median_seconds": 0.8828,
+      "min_seconds": 0.876,
+      "max_seconds": 0.8848,
+      "stdout_chars": 1580,
+      "estimated_tokens": 395
+    },
+    "rich.pdf": {
+      "runs": 3,
+      "times_seconds": [
+        0.7545,
+        0.7457,
+        0.7444
+      ],
+      "median_seconds": 0.7457,
+      "min_seconds": 0.7444,
+      "max_seconds": 0.7545,
+      "stdout_chars": 1683,
+      "estimated_tokens": 420
+    }
+  },
+  "pdf_100_pages_text": {
+    "runs": 1,
+    "times_seconds": [
+      0.9323
+    ],
+    "median_seconds": 0.9323,
+    "min_seconds": 0.9323,
+    "max_seconds": 0.9323,
+    "pages": 100,
+    "chars": 11774
+  },
+  "docx_1mb_read": {
+    "runs": 1,
+    "times_seconds": [
+      1.6034
+    ],
+    "median_seconds": 1.6034,
+    "min_seconds": 1.6034,
+    "max_seconds": 1.6034,
+    "file_size_bytes": 1064772,
+    "content_chars": 758110
+  },
+  "batch_50_files_jobs4": {
+    "runs": 1,
+    "times_seconds": [
+      3.911
+    ],
+    "median_seconds": 3.911,
+    "min_seconds": 3.911,
+    "max_seconds": 3.911,
+    "files": 50,
+    "ok": 50,
+    "failed": 0,
+    "jobs": 4
+  },
+  "token_efficiency": {
+    "inspect_estimated_tokens_max": 420,
+    "inspect_estimated_tokens_median": 351,
+    "inspect_stdout_chars_sample": 1363,
+    "read_dense_pdf_pages": 90,
+    "read_dense_pdf_chars_total": 130139,
+    "read_default_chars_returned": 40000,
+    "read_default_text_chars_with_marker": 40224,
+    "read_default_truncated": true,
+    "read_truncation_marker_present": true,
+    "read_content_md_chars_on_disk": 130139,
+    "token_estimate_method": "chars / 4 heuristic over JSON stdout"
+  },
+  "checks": {
+    "inspect_under_1s": true,
+    "pdf_100_pages_text_under_10s": true,
+    "docx_1mb_read_under_3s": true,
+    "batch_50_files_jobs4_under_60s": true,
+    "inspect_tokens_within_budget": true,
+    "read_default_capped_at_40000_chars": true
+  },
+  "all_checks_passed": true
+}

@@ -31,7 +31,7 @@ dependencies = [
 
 [project.optional-dependencies]
 ocr = ["rapidocr-onnxruntime>=1.3"]
-dev = ["pytest>=8", "ruff>=0.6", "jsonschema>=4.22"]
+dev = ["pytest>=8", "ruff>=0.6", "jsonschema>=4.22", "coverage>=7.6"]
 
 [project.scripts]
 doreader = "doreader.cli:main"

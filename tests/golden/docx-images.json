@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "format": "docx",
+  "sections": 2,
+  "count": 1,
+  "occurrence_count": 1,
+  "images": [
+    {
+      "index": 1,
+      "file": "image-001.png",
+      "format": "png",
+      "width": 40,
+      "height": 20,
+      "size_bytes": 113,
+      "sha256": "<sha256>",
+      "anchor": {
+        "section": 1,
+        "paragraph": 18,
+        "cell_path": []
+      },
+      "alt": "Logo sintetis",
+      "path": "<BUNDLE>\\images\\image-001.png",
+      "occurrences": [
+        {
+          "image_index": 1,
+          "file": "image-001.png",
+          "sha256": "<sha256>",
+          "anchor": {
+            "section": 1,
+            "paragraph": 18,
+            "cell_path": []
+          },
+          "alt": "Logo sintetis",
+          "duplicate": false,
+          "path": "<BUNDLE>\\images\\image-001.png",
+          "text": null
+        }
+      ],
+      "text": null,
+      "ocr": null
+    }
+  ],
+  "occurrences": [
+    {
+      "image_index": 1,
+      "file": "image-001.png",
+      "sha256": "<sha256>",
+      "anchor": {
+        "section": 1,
+        "paragraph": 18,
+        "cell_path": []
+      },
+      "alt": "Logo sintetis",
+      "duplicate": false,
+      "path": "<BUNDLE>\\images\\image-001.png",
+      "text": null
+    }
+  ],
+  "embedded_objects": []
+}

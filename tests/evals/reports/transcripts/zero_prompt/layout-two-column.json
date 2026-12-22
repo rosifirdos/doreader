@@ -1,0 +1,58 @@
+{
+  "case_id": "layout-two-column",
+  "category": "hard-layout",
+  "condition": "zero_prompt",
+  "prompt": "Urutan baca dokumen dua kolom two-column.pdf ini bagaimana?",
+  "skill_selection": {
+    "prompt": "Urutan baca dokumen dua kolom two-column.pdf ini bagaimana?",
+    "skill_installed": true,
+    "triggered": true,
+    "decision": "trigger",
+    "matched_signals": [
+      "file-extension:pdf/docx/doc",
+      "format:pdf/docx/word",
+      "document-noun"
+    ],
+    "matched_vetoes": [],
+    "reason": "Sinyal tugas dokumen cocok: file-extension:pdf/docx/doc, format:pdf/docx/word, document-noun",
+    "skill_name": "doreader",
+    "description_length": 799,
+    "metadata_tokens_est": 199,
+    "skill_md_sha256": "a2ddbbe91212c31f32e8b330b90fd420963f353405a943a69798efad2c118087",
+    "triggers_md_sha256": "87f3a1eb8ec09b73a380086df71ea2770b2ce03c87852324fb486319b980eaad"
+  },
+  "plan": [
+    "doreader read <SAMPLES>\\two-column.pdf --out <RUNS>\\zero_prompt\\layout-two-column\\out --format json"
+  ],
+  "tool_calls": [
+    {
+      "tool": "doreader",
+      "args": [
+        "read",
+        "<SAMPLES>\\two-column.pdf",
+        "--out",
+        "<RUNS>\\zero_prompt\\layout-two-column\\out",
+        "--format",
+        "json"
+      ],
+      "exit_code": 0,
+      "duration_ms": 1659,
+      "status": "ok",
+      "warnings": [
+        "Tidak ada tabel yang terdeteksi pada halaman yang dipilih; gunakan 'doreader pages' untuk pemeriksaan visual: doreader pages \"<SAMPLES>\\two-column.pdf\" --pages 1 --dpi 150 --out \"<RUNS>\\zero_prompt\\layout-two-column\\out\\pages\""
+      ]
+    }
+  ],
+  "ad_hoc_scripts": 0,
+  "answer": "Urutan baca dipertahankan kolom kiri lalu kanan [hal. 1]:\n<!-- page: 1 -->\nHeader Laporan Multi Kolom Sintetis untuk Pengujian Urutan Baca Doreader\n\nKIRI-1: isi kolom kiri baris 1.\nKIRI-2: isi kolom kiri baris 2.\nKIRI-3: isi kolom kiri baris 3.\nKIRI-4: isi kolom kiri baris 4.\nKIRI-5: isi kolom kiri baris 5.\nKIRI-6: isi kolom kiri baris 6.\n\nKANAN-1: isi kolom kanan baris 1.\nKANAN-2: isi kolom kanan baris 2.\nKANAN-3: isi kolom kanan baris 3.\nKANAN-4: isi kolom kanan baris 4.\nKANAN-5: isi kolom kanan baris 5.\nKANAN-6: isi kolom kanan baris 6.\n\nFooter dokumen sintetis doreader untuk pengujian urutan baca multi kolom.\n<!-- /page -->",
+  "grading": {
+    "trigger_ok": true,
+    "tools_ok": true,
+    "keywords_ok": true,
+    "ordered_ok": true,
+    "citation_ok": true,
+    "no_ad_hoc_scripts": true,
+    "passed": true
+  },
+  "duration_ms": 1663
+}

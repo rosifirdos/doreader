@@ -1,0 +1,195 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://doreader.local/schema/read-manifest.schema.json",
+  "title": "doreader read bundle manifest",
+  "description": "On-disk manifest.json inside a `doreader read` (or batch per-file) bundle (E4/E5/E6, FR-44, FR-63).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "command",
+    "status",
+    "source",
+    "output_dir",
+    "outputs",
+    "counts",
+    "warnings",
+    "next"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "command": { "const": "read" },
+    "status": { "enum": ["ok", "partial"] },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "format", "size_bytes", "sha256"],
+      "properties": {
+        "path": { "type": "string" },
+        "format": { "enum": ["pdf", "docx"] },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "output_dir": { "type": "string", "minLength": 1 },
+    "outputs": { "$ref": "#/$defs/outputs" },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pages": { "type": "integer", "minimum": 0 },
+        "sections": { "type": "integer", "minimum": 0 },
+        "tables": { "type": "integer", "minimum": 0 },
+        "images": { "type": "integer", "minimum": 0 },
+        "footnotes": { "type": "integer", "minimum": 0 },
+        "endnotes": { "type": "integer", "minimum": 0 },
+        "comments": { "type": "integer", "minimum": 0 },
+        "headers": { "type": "integer", "minimum": 0 },
+        "footers": { "type": "integer", "minimum": 0 }
+      },
+      "anyOf": [
+        { "required": ["pages", "tables", "images"] },
+        { "required": ["sections", "tables", "images"] }
+      ]
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "next": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "tracked_changes": { "enum": ["final", "all"] },
+    "headers_footers": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/section_headers_footers" }
+    },
+    "comments": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/comment" }
+    },
+    "footnotes": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/note" }
+    },
+    "endnotes": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/note" }
+    },
+    "images": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "image_occurrences": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
+    "embedded_objects": {
+      "type": "array",
+      "items": { "type": "object" }
+    }
+  },
+  "$defs": {
+    "outputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bundle",
+        "content",
+        "meta",
+        "manifest",
+        "tables_json",
+        "tables",
+        "images_json",
+        "images",
+        "ocr"
+      ],
+      "properties": {
+        "bundle": { "type": "string", "minLength": 1 },
+        "content": { "type": ["string", "null"] },
+        "meta": { "type": ["string", "null"] },
+        "manifest": { "type": "string", "minLength": 1 },
+        "tables_json": { "type": ["string", "null"] },
+        "tables": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "images_json": { "type": ["string", "null"] },
+        "images": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "ocr": { "type": ["string", "null"] }
+      }
+    },
+    "hf_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["present", "linked_to_previous", "part", "fields", "text"],
+      "properties": {
+        "present": { "type": "boolean" },
+        "linked_to_previous": { "type": "boolean" },
+        "part": { "type": ["string", "null"] },
+        "fields": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "text": { "type": ["string", "null"] }
+      }
+    },
+    "hf_group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["default", "first", "even"],
+      "properties": {
+        "default": { "$ref": "#/$defs/hf_entry" },
+        "first": { "$ref": "#/$defs/hf_entry" },
+        "even": { "$ref": "#/$defs/hf_entry" }
+      }
+    },
+    "section_headers_footers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "title_page", "headers", "footers"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 1 },
+        "title_page": { "type": "boolean" },
+        "headers": { "$ref": "#/$defs/hf_group" },
+        "footers": { "$ref": "#/$defs/hf_group" }
+      }
+    },
+    "comment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "author", "date", "date_display", "initials", "text", "anchor"],
+      "properties": {
+        "id": { "type": "string" },
+        "author": { "type": ["string", "null"] },
+        "date": { "type": ["string", "null"] },
+        "date_display": { "type": "string" },
+        "initials": { "type": ["string", "null"] },
+        "text": { "type": "string" },
+        "anchor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["section", "paragraph"],
+          "properties": {
+            "section": { "type": "integer", "minimum": 1 },
+            "paragraph": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number", "id", "text"],
+      "properties": {
+        "number": { "type": "integer", "minimum": 1 },
+        "id": { "type": "string" },
+        "text": { "type": "string" }
+      }
+    }
+  }
+}

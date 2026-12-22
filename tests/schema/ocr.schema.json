@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://doreader.local/schema/ocr.schema.json",
+  "title": "doreader ocr.json",
+  "description": "On-disk ocr.json written by `doreader ocr` or `doreader read --ocr` (E4, FR-31, FR-33).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "command",
+    "status",
+    "format",
+    "source",
+    "backend",
+    "languages",
+    "lang",
+    "dpi",
+    "pages_total",
+    "pages_selected",
+    "count",
+    "confidence_avg",
+    "pages",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "command": { "enum": ["ocr", "read"] },
+    "status": { "const": "ok" },
+    "format": { "const": "pdf" },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "format", "size_bytes", "sha256"],
+      "properties": {
+        "path": { "type": "string" },
+        "format": { "const": "pdf" },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    },
+    "backend": { "type": "string", "minLength": 1 },
+    "languages": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" }
+    },
+    "lang": { "type": "string", "minLength": 1 },
+    "dpi": { "type": "integer", "minimum": 72, "maximum": 600 },
+    "pages_total": { "type": "integer", "minimum": 0 },
+    "pages_selected": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 1 }
+    },
+    "count": { "type": "integer", "minimum": 0 },
+    "confidence_avg": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "page",
+          "source",
+          "text",
+          "confidence",
+          "backend",
+          "lang",
+          "cached",
+          "duration_ms"
+        ],
+        "properties": {
+          "page": { "type": "integer", "minimum": 1 },
+          "source": { "enum": ["ocr", "text-layer"] },
+          "text": { "type": "string" },
+          "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "backend": { "type": ["string", "null"] },
+          "lang": { "type": ["string", "null"] },
+          "cached": { "type": "boolean" },
+          "duration_ms": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "ocr_mode": { "enum": ["auto", "force", "never"] }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "command": { "const": "read" } },
+        "required": ["command"]
+      },
+      "then": {
+        "required": ["ocr_mode"]
+      }
+    },
+    {
+      "if": {
+        "properties": { "command": { "const": "ocr" } },
+        "required": ["command"]
+      },
+      "then": {
+        "not": { "required": ["ocr_mode"] }
+      }
+    }
+  ]
+}
