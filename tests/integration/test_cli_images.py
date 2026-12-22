@@ -204,7 +204,7 @@ def test_images_encrypted_pdf(cli, samples: Path, tmp_path: Path, validate_envel
     [
         ("corrupt.pdf", 3),
         ("notes.txt", 3),
-        ("sample.docx", 5),
+        ("corrupt.docx", 3),
         ("missing.pdf", 2),
     ],
 )

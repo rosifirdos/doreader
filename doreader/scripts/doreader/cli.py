@@ -559,7 +559,7 @@ def _load_pdf_command(args: argparse.Namespace, command: str):
             f"Dukungan DOCX untuk perintah '{command}' belum diimplementasikan.",
             hint=(
                 "Perintah ini khusus PDF. Untuk DOCX gunakan 'doreader read', 'text', "
-                "'tables', 'metadata', atau 'outline'."
+                "'tables', 'metadata', 'outline', atau 'images'."
             ),
             next=[
                 f'doreader read "{detection.path}" --format json',
@@ -653,9 +653,20 @@ def _cmd_pages(args: argparse.Namespace) -> CommandOutput:
 
 
 def _cmd_images(args: argparse.Namespace) -> CommandOutput:
+    detection = _load_supported_command(args, "images")
+    if detection.format == "docx":
+        from .docx.images import run_images_command as run_docx_images_command
+
+        return run_docx_images_command(
+            detection,
+            pages_spec=args.pages,
+            out_dir=args.out,
+            ocr_images=args.ocr_images,
+            password=args.password,
+            lang=args.lang,
+        )
     from .pdf.images import run_images_command
 
-    detection = _load_pdf_command(args, "images")
     return run_images_command(
         detection,
         pages_spec=args.pages,
@@ -716,8 +727,8 @@ def _cmd_not_implemented(args: argparse.Namespace) -> CommandOutput:
     raise CapabilityUnavailableError(
         f"Perintah '{command}' belum diimplementasikan pada milestone ini.",
         hint=(
-            "Untuk PDF semua perintah baca sudah aktif (termasuk 'ocr'); 'batch' dan perintah "
-            "DOCX menyusul pada epic berikutnya. Lihat PRD Bagian 12 untuk jadwal epic."
+            "Untuk PDF dan DOCX perintah baca sudah aktif; 'batch' menyusul pada epic "
+            "berikutnya. Lihat PRD Bagian 12 untuk jadwal epic."
         ),
         next=["doreader doctor", "doreader --help"],
     )

@@ -4,7 +4,7 @@
 |---|---|---|
 | `doreader: command not found` | Paket belum dipasang | Jalankan `python "<skill-dir>/scripts/doreader.py" …` atau `pip install -e .` |
 | Exit 5: dependensi inti hilang | `pip install -r requirements.txt` belum dijalankan | Jalankan perintah dari `error.hint`; cek `doreader doctor` |
-| Exit 5: `Perintah '…' belum diimplementasikan` | `batch` (E7), `images` DOCX (E6), atau `pages`/`ocr` pada DOCX (khusus PDF) | Untuk PDF semua perintah aktif; untuk DOCX `inspect`/`read`/`text`/`tables`/`metadata`/`outline` sudah aktif. Pakai `read`/`text` untuk DOCX; ekstraksi gambar DOCX hadir di E6 |
+| Exit 5: `Perintah '…' belum diimplementasikan` | `batch` (E7) atau `pages`/`ocr` pada DOCX (khusus PDF) | Untuk PDF semua perintah aktif; untuk DOCX `inspect`/`read`/`text`/`tables`/`metadata`/`outline`/`images` sudah aktif, termasuk `read --images` |
 | Exit 5: backend OCR belum terpasang (`ocr`) | `rapidocr-onnxruntime` (dan Tesseract) tidak terpasang; `DOREADER_OCR_BACKEND=none` aktif | Jalankan `pip install -r requirements-ocr.txt`, cek `doreader doctor --format json`; atau fallback `doreader pages` lalu baca PNG |
 | `read` warning "backend OCR tidak tersedia" | Halaman `none`/`partial` memerlukan OCR tetapi backend tidak ada | `read` tetap sukses dengan text-layer; pasang `requirements-ocr.txt` atau pakai `--ocr never` + `pages` |
 | `ocr` lambat / mengulang halaman sama | Cache `.ocr-cache.json` di `--out` tidak dipakai (file/parameter berubah atau `--force`, `--ocr force`) | Pastikan `--out` sama dan parameter (`--dpi`, `--lang`, backend) konsisten; hapus cache untuk memaksa ulang |
@@ -22,7 +22,8 @@
 | DOCX: sel gabungan / tabel bersarang | `gridSpan`/`vMerge` atau tabel di dalam sel | Sel merged tercatat di `tables.json` → `merged_cells` (kiri-atas berisi teks, tercakup kosong); tabel bersarang jadi entri terpisah dengan `nested`, `parent`, `cell`, `anchor.cell_path` |
 | DOCX: track changes terlihat/tersembunyi | Default tampilan final | `--tracked-changes all` menampilkan `{+sisipan+}`/`{-hapusan-}`; `final` menerima sisipan dan mengabaikan hapusan |
 | DOCX: field header/footer jadi `{{PAGE}}` | Field dinormalisasi menjadi placeholder | Normal; gunakan placeholder itu saat mengutip, atau ganti sesuai konteks |
-| DOCX: `counts.images` 0 walau ada `[Gambar: …]` | Ekstraksi gambar DOCX baru di E6 | Normal untuk E5; `read --images` memberi warning penundaan, bukan error |
+| DOCX: `counts.images` 0 walau ada `[Gambar: …]` | `--images` tidak diberikan (default `read` tidak mengekstrak gambar) | Jalankan `read --images` atau `doreader images`; tanpa gambar `images/` tidak dibuat |
+| DOCX: warning EMF/WMF | Format gambar tidak didukung pratinjau/OCR | File asli tetap diekstrak sebagai `image-NNN.emf`/`image-NNN.wmf`; konversi ke PNG bila perlu dibaca visual |
 | Exit 2: argumen CLI tidak valid | Salah ketik opsi/path | Lihat `error.hint` dan `doreader <command> --help` |
 | Exit 4: batch sebagian | Sebagian file gagal | Baca `manifest.json`, perbaiki file gagal, jalankan ulang dengan `--resume` |
 | Ekstensi tidak sesuai format | File diganti nama (mis. DOCX jadi `.pdf`) | `inspect` tetap mendeteksi format nyata dan memberi warning; percaya `format`, bukan ekstensi |

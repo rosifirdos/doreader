@@ -317,7 +317,94 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 - Dedupe SHA-256: gambar identik hanya ditulis sekali; `pages[]` mencatat semua halaman
   asal, `page` adalah halaman pertama. Format asli dipertahankan bila memungkinkan.
 - Batas: 50 MiB per gambar, 500 gambar unik (kelebihan dilewati + warning).
-  `--ocr-images` belum aktif: memberi warning dan gambar tetap diekstrak tanpa OCR.
+  `--ocr-images` belum aktif untuk PDF: memberi warning dan gambar tetap diekstrak tanpa OCR.
+
+## Payload `images` (DOCX, E6)
+
+```json
+{
+  "format": "docx",
+  "sections": 1,
+  "count": 3,
+  "occurrence_count": 5,
+  "out_dir": "D:\\out\\laporan\\images",
+  "images_json": "D:\\out\\laporan\\images\\images.json",
+  "images": [
+    {
+      "index": 1,
+      "file": "image-001.png",
+      "format": "png",
+      "width": 40,
+      "height": 20,
+      "size_bytes": 113,
+      "sha256": "d554b3cf…",
+      "anchor": { "section": 1, "paragraph": 2, "cell_path": [] },
+      "alt": "Logo merah",
+      "path": "D:\\out\\laporan\\images\\image-001.png",
+      "occurrences": [
+        {
+          "image_index": 1, "file": "image-001.png", "sha256": "d554b3cf…",
+          "anchor": { "section": 1, "paragraph": 2, "cell_path": [] },
+          "alt": "Logo merah", "duplicate": false,
+          "path": "D:\\out\\laporan\\images\\image-001.png", "text": null
+        },
+        {
+          "image_index": 1, "file": "image-001.png", "sha256": "d554b3cf…",
+          "anchor": { "section": 1, "paragraph": 4, "cell_path": [] },
+          "alt": "Logo merah salinan", "duplicate": true,
+          "path": "D:\\out\\laporan\\images\\image-001.png", "text": null
+        }
+      ],
+      "text": null,
+      "ocr": null
+    }
+  ],
+  "occurrences": [
+    { "image_index": 1, "file": "image-001.png", "sha256": "d554b3cf…",
+      "anchor": { "section": 1, "paragraph": 2, "cell_path": [] },
+      "alt": "Logo merah", "duplicate": false,
+      "path": "D:\\out\\laporan\\images\\image-001.png", "text": null }
+  ],
+  "embedded_objects": [
+    { "type": "chart", "anchor": { "section": 1, "paragraph": 6, "cell_path": [] },
+      "name": "Grafik penjualan", "alt": "Grafik penjualan" },
+    { "type": "ole", "anchor": { "section": 1, "paragraph": 7, "cell_path": [] },
+      "name": null, "alt": null, "prog_id": "Excel.Sheet.12",
+      "part": "word/embeddings/oleObject1.bin" },
+    { "type": "smartart", "anchor": { "section": 1, "paragraph": 8, "cell_path": [] },
+      "name": "Alur proses", "alt": "Alur proses" }
+  ],
+  "ocr": null
+}
+```
+
+- `--out DIR` menulis ke `DIR/images/` (`image-NNN.<ext>` + `images.json`, default
+  `<temp>/doreader/<slug>/images/`). Nama file deterministik dan ekstensi disanitasi; nama
+  internal paket tidak pernah dipakai. Format asli dipertahankan (`jpg`, `png`, `emf`, `wmf`,
+  …).
+- **Dedupe SHA-256:** `images[]` hanya berisi gambar unik; duplikat menunjuk `file`/`path`
+  yang sama dan muncul di `occurrences[]` dengan `duplicate: true` serta anchor/alt sendiri.
+  `count` = gambar unik, `occurrence_count` = total kemunculan.
+- **Anchor:** `{section (1-based), paragraph (indeks paragraf body global 1-based),
+  cell_path}`. `cell_path` kosong untuk body; berisi `{table, row, col}` (0-based) untuk
+  gambar di sel tabel (bersarang = beberapa entri). `anchor` pada gambar unik = kemunculan
+  pertama. `alt` berasal dari `wp:docPr@descr`/`title`/`name` atau fallback VML; `null` bila
+  tidak ada.
+- **`images.json`:** `schema_version`, `format: "docx"`, `sections`, `count`,
+  `occurrence_count`, `images[]`, `occurrences[]`, `embedded_objects[]`, dan `ocr` bila
+  `--ocr-images`. Isinya sama dengan `data` di atas (tanpa `out_dir`/`images_json`).
+- **Objek tertanam (FR-54):** `embedded_objects[]` mencatat `{type: "ole"|"chart"|"smartart",
+  anchor, name, alt}`; OLE menambahkan `prog_id`/`part`. Tidak ada file objek yang diekstrak
+  atau dieksekusi.
+- **`--ocr-images` (FR-53):** `ocr` berisi `{enabled: true, available, backend, lang,
+  languages}`; bila backend tersedia tiap gambar non-EMF/WMF mendapat `text` dan `ocr:
+  {text, confidence, backend, lang}`, dan `occurrences[].text` terisi. Tanpa backend:
+  `available: false`, `backend: null`, `text`/`ocr` `null`, warning + `next` berisi
+  `pip install -r requirements-ocr.txt`. Kegagalan OCR per gambar menjadi warning.
+- **Batas & keamanan:** 50 MiB per gambar, 500 gambar unik; kelebihan dilewati + warning.
+  EMF/WMF tetap diekstrak + warning tidak didukung pratinjau/OCR; gambar tertaut eksternal
+  tidak diambil (tanpa akses jaringan). DOCX tanpa gambar → `count: 0`, `images_json: null`,
+  folder `images/` tidak dibuat. `--pages` pada DOCX → exit 2.
 
 ## Payload `ocr` (PDF, E4)
 
@@ -483,9 +570,12 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 
 - Penanda `content.md`/`text`: `<!-- section: N -->`, `<!-- header: default|first|even -->` /
   `<!-- /header -->`, `<!-- footer: … -->` / `<!-- /footer -->`, `<!-- page break -->`,
-  `[Gambar: alt]` atau `[Gambar]`, `Footnote [^1]` (rujukan) dan `Footnote [^1]: …`
+  `[Gambar: alt]` atau `[Gambar]` (tanpa `--images`; dengan `--images` menjadi
+  `![alt](images/image-NNN.ext)`), `[Objek tertanam: OLE]`, `[Diagram: alt]`,
+  `[SmartArt: alt]`, `Footnote [^1]` (rujukan) dan `Footnote [^1]: …`
   (definisi di akhir), `Endnote [^endnote-1]: …`,
-  `Komentar (Penulis, YYYY-MM-DD): teks` setelah paragraf jangkar.
+  `Komentar (Penulis, YYYY-MM-DD): teks` setelah paragraf jangkar. Objek tertanam hanya
+  ditandai, tidak diekstrak/dieksekusi.
 - Heading → `#`…`######` (level dibatasi 1–6); daftar bullet `- ` dan bernomor `1. ` dengan
   indentasi dua spasi per level; bold `**…**`, italic `*…*`, keduanya `***…***`;
   hyperlink `[teks](url)` atau `[teks](#anchor)`.
@@ -651,25 +741,36 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
   "comments": [],
   "footnotes": [],
   "endnotes": [],
-  "images": []
+  "images": [],
+  "image_occurrences": [],
+  "embedded_objects": []
 }
 ```
 
 - `content.md` memuat teks berurutan dengan penanda section/header/footer, rujukan relatif
   `[Tabel N → tables/table-NNN.csv]` (atau tabel Markdown inline bila `--no-tables`),
-  `[Gambar: alt]` (file gambar baru diekstrak di E6), `Footnote [^1]`, dan komentar.
-  `data.text` dibatasi `--max-chars`; `content.md` selalu lengkap.
+  `Footnote [^1]`, dan komentar. `data.text` dibatasi `--max-chars`; `content.md` selalu
+  lengkap.
+- **Gambar (E6):** tanpa `--images`, gambar tetap `[Gambar: alt]`, `counts.images: 0`,
+  `outputs.images: []`, `outputs.images_json: null`, `images: []`, dan folder `images/`
+  tidak dibuat. Dengan `--images`, setiap kemunculan ditulis inline
+  `![alt](images/image-NNN.ext)` di posisi aslinya (gambar di dalam sel tabel ditandai
+  setelah blok tabel); `images[]` berisi `{index, file, format, width, height, size_bytes,
+  sha256, anchor, alt, path, occurrences[], text, ocr}`, `image_occurrences[]` berisi semua
+  kemunculan (duplikat menunjuk file yang sama), `embedded_objects[]` mencatat OLE/chart/
+  SmartArt, `counts.images` = gambar unik, dan `images/images.json` berisi payload DOCX
+  seperti perintah `images` (tanpa field `out_dir`/`images_json`).
 - `manifest.json`: `schema_version`, `command: "read"`, `status`, `source`, `output_dir`,
   `outputs`, `counts`, `warnings`, `next`, ditambah field DOCX `tracked_changes`,
-  `headers_footers`, `comments`, `footnotes`, `endnotes`.
+  `headers_footers`, `comments`, `footnotes`, `endnotes`, dan (bila `--images`) `images`,
+  `image_occurrences`, `embedded_objects`.
 - `meta.json` = payload `metadata` DOCX. `tables/tables.json` + CSV ditulis bila `--tables`
-  (default); `--no-tables` tidak membuat folder `tables/`.
-- `counts.images` = 0 dan `outputs.images: []` sampai ekstraksi gambar DOCX (E6) walaupun
-  teks memuat penanda `[Gambar: …]`. `--images` pada DOCX memberi warning penundaan E6,
-  bukan error. `--pages` pada DOCX → exit 2.
+  (default); `--no-tables` tidak membuat folder `tables/`. `images/images.json` + gambar
+  ditulis hanya bila `--images` dan dokumen punya gambar.
 - Tanpa tabel/gambar/header: sukses, `tables: []`, `counts` bernilai 0, tanpa warning.
+  `--pages` pada DOCX → exit 2.
 
-## Struktur bundle (E4/E5: `read` PDF & DOCX)
+## Struktur bundle (E4/E6: `read` PDF & DOCX)
 
 ```
 <out>/
@@ -678,7 +779,7 @@ Satu path PDF (field deteksi E1 + struktur PDF E2):
 ├── content.md
 ├── ocr.json, .ocr-cache.json              (hanya bila pipeline OCR dijalankan)
 ├── tables/tables.json, table-001.csv, …
-├── images/images.json, image-001.png, …   (hanya bila --images)
+├── images/images.json, image-001.png, …   (hanya bila --images dan ada gambar)
 └── pages/page-003.png                     (hanya bila render diminta)
 ```
 
@@ -687,7 +788,8 @@ atau `<!-- source: ocr (backend, confidence: 0.99) -->` (PDF, saat OCR berjalan)
 `<!-- section: N -->`, `<!-- header: default|first|even -->` … `<!-- /header -->`,
 `<!-- footer: default|first|even -->` … `<!-- /footer -->`, `<!-- page break -->`,
 rujukan `[Tabel 1 → tables/table-001.csv]`, `![Gambar 1: hal. 1](images/image-001.png)` (PDF)
-atau `[Gambar: alt]` (DOCX, E5; ekstraksi file di E6), `Footnote [^1]`,
+atau `![alt](images/image-001.png)` (DOCX dengan `--images`) / `[Gambar: alt]` (DOCX tanpa
+`--images`), `[Objek tertanam: OLE]`, `[Diagram: alt]`, `[SmartArt: alt]`, `Footnote [^1]`,
 `Endnote [^endnote-1]`, `Komentar (Nama, tanggal): ...`.
 
 Field non-deterministik (`generated_at`, `duration_ms`) dikecualikan dari pengujian golden.

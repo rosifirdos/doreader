@@ -668,7 +668,7 @@ def _docx_add_relationship(
     target: str,
     *,
     target_mode: str | None = None,
-) -> None:
+) -> str:
     from lxml import etree
 
     root = etree.fromstring(parts[rels_name])
@@ -676,8 +676,9 @@ def _docx_add_relationship(
     index = 1
     while f"rId{index}" in existing:
         index += 1
+    rel_id = f"rId{index}"
     node = etree.SubElement(root, f"{{{_REL_NS}}}Relationship")
-    node.set("Id", f"rId{index}")
+    node.set("Id", rel_id)
     node.set("Type", rel_type)
     node.set("Target", target)
     if target_mode:
@@ -685,6 +686,7 @@ def _docx_add_relationship(
     parts[rels_name] = etree.tostring(
         root, xml_declaration=True, encoding="UTF-8", standalone=True
     )
+    return rel_id
 
 
 def _docx_add_content_type(
@@ -698,6 +700,23 @@ def _docx_add_content_type(
             return
     node = etree.SubElement(root, f"{{{_CT_NS}}}Override")
     node.set("PartName", f"/{part_name}")
+    node.set("ContentType", content_type)
+    parts["[Content_Types].xml"] = etree.tostring(
+        root, xml_declaration=True, encoding="UTF-8", standalone=True
+    )
+
+
+def _docx_add_default_content_type(
+    parts: dict[str, bytes], extension: str, content_type: str
+) -> None:
+    from lxml import etree
+
+    root = etree.fromstring(parts["[Content_Types].xml"])
+    for default in root.findall(f"{{{_CT_NS}}}Default"):
+        if (default.get("Extension") or "").lower() == extension.lower():
+            return
+    node = etree.SubElement(root, f"{{{_CT_NS}}}Default")
+    node.set("Extension", extension)
     node.set("ContentType", content_type)
     parts["[Content_Types].xml"] = etree.tostring(
         root, xml_declaration=True, encoding="UTF-8", standalone=True
@@ -1066,6 +1085,256 @@ def make_docx_rich(path: Path) -> Path:
     return path
 
 
+def make_docx_images(path: Path) -> Path:
+    """E6 fixture: 5 image occurrences (2 duplicates -> 3 unique files) + objects."""
+
+    from docx import Document
+    from docx.oxml.ns import qn
+    from docx.shared import Inches
+    from PIL import Image
+
+    def _image_bytes(fmt: str, size: tuple[int, int], color: tuple[int, int, int]) -> bytes:
+        buffer = io.BytesIO()
+        Image.new("RGB", size, color).save(buffer, format=fmt)
+        return buffer.getvalue()
+
+    data_a = _image_bytes("PNG", (40, 20), (200, 30, 30))
+    data_b = _image_bytes("JPEG", (60, 30), (30, 160, 60))
+    data_c = _image_bytes("PNG", (80, 40), (30, 60, 200))
+
+    document = Document()
+    document.add_heading("Dokumen Bergambar", level=1)
+    para_a = document.add_paragraph("Gambar pertama: ")
+    para_a.add_run().add_picture(io.BytesIO(data_a), width=Inches(0.5))
+    for doc_pr in para_a._p.iter(qn("wp:docPr")):
+        doc_pr.set("descr", "Logo merah")
+
+    para_b = document.add_paragraph("Gambar kedua: ")
+    para_b.add_run().add_picture(io.BytesIO(data_b), width=Inches(0.8))
+    for doc_pr in para_b._p.iter(qn("wp:docPr")):
+        doc_pr.set("descr", "Grafik hijau")
+
+    table = document.add_table(rows=2, cols=2)
+    table.cell(0, 0).text = "Kolom"
+    table.cell(0, 1).text = "Gambar"
+    table.cell(1, 0).text = "Isi"
+    para_c = table.cell(1, 1).paragraphs[0]
+    para_c.add_run().add_picture(io.BytesIO(data_c), width=Inches(0.6))
+    for doc_pr in para_c._p.iter(qn("wp:docPr")):
+        doc_pr.set("descr", "Foto tabel")
+
+    duplicate_a = document.add_paragraph("Duplikat pertama: ")
+    duplicate_a.add_run().add_picture(io.BytesIO(data_a), width=Inches(0.5))
+    for doc_pr in duplicate_a._p.iter(qn("wp:docPr")):
+        doc_pr.set("descr", "Logo merah salinan")
+
+    duplicate_b = document.add_paragraph("Duplikat kedua: ")
+    duplicate_b.add_run().add_picture(io.BytesIO(data_b), width=Inches(0.8))
+    for doc_pr in duplicate_b._p.iter(qn("wp:docPr")):
+        doc_pr.set("descr", "Grafik hijau salinan")
+
+    document.save(str(path))
+
+    # Add embedded objects (OLE, chart, SmartArt) via raw OOXML; never extracted.
+    from lxml import etree
+
+    parts = _docx_read_parts(path)
+    chart_rel = _docx_add_relationship(
+        parts,
+        "word/_rels/document.xml.rels",
+        f"{_R_NS}/chart",
+        "charts/chart1.xml",
+    )
+    ole_rel = _docx_add_relationship(
+        parts,
+        "word/_rels/document.xml.rels",
+        f"{_R_NS}/oleObject",
+        "embeddings/oleObject1.bin",
+    )
+    diag_rels: list[tuple[str, str, str]] = []
+    for rel_kind, filename in (
+        ("diagramData", "diagrams/data1.xml"),
+        ("diagramLayout", "diagrams/layout1.xml"),
+        ("diagramQuickStyle", "diagrams/quickStyle1.xml"),
+        ("diagramColors", "diagrams/colors1.xml"),
+    ):
+        rel_id = _docx_add_relationship(
+            parts,
+            "word/_rels/document.xml.rels",
+            f"http://schemas.openxmlformats.org/officeDocument/2006/relationships/{rel_kind}",
+            filename,
+        )
+        diag_rels.append((rel_kind, filename, rel_id))
+
+    parts["word/charts/chart1.xml"] = (
+        b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        b'<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"/>'
+    )
+    parts["word/embeddings/oleObject1.bin"] = OLE_MAGIC + b"\x00" * 128
+    for _rel_kind, filename, _rel_id in diag_rels:
+        parts[f"word/{filename}"] = (
+            b'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            b'<root xmlns="http://schemas.openxmlformats.org/drawingml/2006/diagram"/>'
+        )
+    _docx_add_content_type(
+        parts,
+        "word/charts/chart1.xml",
+        "application/vnd.openxmlformats-officedocument.drawingml.chart+xml",
+    )
+    _docx_add_content_type(
+        parts,
+        "word/embeddings/oleObject1.bin",
+        "application/vnd.openxmlformats-officedocument.oleObject",
+    )
+    for _rel_kind, filename, _rel_id in diag_rels:
+        _docx_add_content_type(
+            parts,
+            f"word/{filename}",
+            "application/vnd.openxmlformats-officedocument.drawingml.diagramData+xml",
+        )
+
+    doc_root = etree.fromstring(parts["word/document.xml"])
+    body = doc_root.find(f"{{{_W_NS}}}body")
+    if body is not None:
+        nsdecl = (
+            f'xmlns:w="{_W_NS}" xmlns:r="{_R_NS}" '
+            'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" '
+            'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+            'xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" '
+            'xmlns:dgm="http://schemas.openxmlformats.org/drawingml/2006/diagram" '
+            'xmlns:o="urn:schemas-microsoft-com:office:office" '
+            'xmlns:v="urn:schemas-microsoft-com:vml"'
+        )
+        chart_xml = (
+            f'<w:p {nsdecl}><w:r><w:t>Diagram penjualan</w:t></w:r>'
+            '<w:r><w:drawing><wp:inline><wp:extent cx="100000" cy="80000"/>'
+            '<wp:docPr id="901" name="Chart 1" descr="Grafik penjualan"/>'
+            "<a:graphic><a:graphicData "
+            'uri="http://schemas.openxmlformats.org/drawingml/2006/chart">'
+            f'<c:chart r:id="{chart_rel}"/>'
+            "</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>"
+        )
+        ole_xml = (
+            f'<w:p {nsdecl}><w:r><w:t>Objek OLE tertanam</w:t></w:r>'
+            '<w:r><w:object>'
+            '<o:OLEObject Type="Embed" ProgID="Excel.Sheet.12" ShapeID="_x0000_i1025" '
+            f'DrawAspect="Content" ObjectID="_1001" r:id="{ole_rel}"/>'
+            "</w:object></w:r></w:p>"
+        )
+        smartart_xml = (
+            f'<w:p {nsdecl}><w:r><w:t>Alur SmartArt</w:t></w:r>'
+            '<w:r><w:drawing><wp:inline><wp:extent cx="120000" cy="60000"/>'
+            '<wp:docPr id="902" name="SmartArt 1" descr="Alur proses"/>'
+            "<a:graphic><a:graphicData "
+            'uri="http://schemas.openxmlformats.org/drawingml/2006/diagram">'
+            "<dgm:relIds "
+            f'r:dm="{diag_rels[0][2]}" r:lo="{diag_rels[1][2]}" '
+            f'r:qs="{diag_rels[2][2]}" r:cs="{diag_rels[3][2]}"/>'
+            "</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>"
+        )
+        sect_pr = body.find(f"{{{_W_NS}}}sectPr")
+        for snippet in (chart_xml, ole_xml, smartart_xml):
+            node = etree.fromstring(snippet)
+            if sect_pr is not None:
+                sect_pr.addprevious(node)
+            else:
+                body.append(node)
+    parts["word/document.xml"] = etree.tostring(
+        doc_root, xml_declaration=True, encoding="UTF-8", standalone=True
+    )
+    _docx_write_parts(path, parts)
+    return path
+
+
+def make_docx_media_edge(path: Path) -> Path:
+    """E6 edge fixture: EMF/WMF images plus a path-traversal media part name."""
+
+    from docx import Document
+    from lxml import etree
+    from PIL import Image
+
+    document = Document()
+    document.add_paragraph("Dokumen dengan format media khusus.")
+    document.save(str(path))
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (24, 12), (90, 90, 90)).save(buffer, format="PNG")
+    png_bytes = buffer.getvalue()
+    emf_bytes = b"\x01\x00\x00\x00" + b"\x00" * 60 + b" EMF"
+    wmf_bytes = b"\xd7\xcd\xc6\x9a" + b"\x00" * 40
+
+    parts = _docx_read_parts(path)
+    emf_rel = _docx_add_relationship(
+        parts,
+        "word/_rels/document.xml.rels",
+        f"{_R_NS}/image",
+        "media/logo.emf",
+    )
+    wmf_rel = _docx_add_relationship(
+        parts,
+        "word/_rels/document.xml.rels",
+        f"{_R_NS}/image",
+        "media/logo.wmf",
+    )
+    # Target contains traversal segments but resolves back inside word/media;
+    # output names must still be deterministic image-NNN.<ext> under --out.
+    traversal_rel = _docx_add_relationship(
+        parts,
+        "word/_rels/document.xml.rels",
+        f"{_R_NS}/image",
+        "media/../../word/media/safe.png",
+    )
+    parts["word/media/logo.emf"] = emf_bytes
+    parts["word/media/logo.wmf"] = wmf_bytes
+    parts["word/media/safe.png"] = png_bytes
+    _docx_add_default_content_type(parts, "png", "image/png")
+    _docx_add_default_content_type(parts, "emf", "image/x-emf")
+    _docx_add_default_content_type(parts, "wmf", "image/x-wmf")
+
+    doc_root = etree.fromstring(parts["word/document.xml"])
+    body = doc_root.find(f"{{{_W_NS}}}body")
+    if body is not None:
+        nsdecl = (
+            f'xmlns:w="{_W_NS}" xmlns:r="{_R_NS}" '
+            'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" '
+            'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
+        )
+        for index, (rel_id, descr) in enumerate(
+            (
+                (emf_rel, "Logo EMF"),
+                (wmf_rel, "Logo WMF"),
+                (traversal_rel, "Gambar aman"),
+            ),
+            start=1,
+        ):
+            snippet = (
+                f'<w:p {nsdecl}><w:r><w:drawing><wp:inline>'
+                '<wp:extent cx="100000" cy="50000"/>'
+                f'<wp:docPr id="{950 + index}" name="Gambar {index}" descr="{descr}"/>'
+                "<a:graphic><a:graphicData "
+                'uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+                '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+                "<pic:nvPicPr><pic:cNvPr id=\"0\" name=\"gambar\"/><pic:cNvPicPr/></pic:nvPicPr>"
+                "<pic:blipFill><a:blip "
+                f'r:embed="{rel_id}"/>'
+                "<a:stretch><a:fillRect/></a:stretch></pic:blipFill>"
+                '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="100000" cy="50000"/>'
+                '</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
+                "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>"
+            )
+            node = etree.fromstring(snippet)
+            sect_pr = body.find(f"{{{_W_NS}}}sectPr")
+            if sect_pr is not None:
+                sect_pr.addprevious(node)
+            else:
+                body.append(node)
+    parts["word/document.xml"] = etree.tostring(
+        doc_root, xml_declaration=True, encoding="UTF-8", standalone=True
+    )
+    _docx_write_parts(path, parts)
+    return path
+
+
 def make_zip(path: Path, names: list[str]) -> Path:
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
         for name in names:
@@ -1093,6 +1362,9 @@ def generate_all(out_dir: Path) -> Path:
     make_docx(out_dir / "sample.docx")
     make_docx_minimal(out_dir / "minimal.docx")
     make_docx_rich(out_dir / "rich.docx")
+    media_docx = make_docx_images(out_dir / "images.docx")
+    _write(out_dir / "media.docx", media_docx.read_bytes())
+    make_docx_media_edge(out_dir / "media-edge.docx")
     make_pdf_text(out_dir / "single.pdf", pages=1)
     make_pdf_text(out_dir / "laporan-ünicode.pdf", pages=1)
 

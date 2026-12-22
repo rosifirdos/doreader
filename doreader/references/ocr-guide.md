@@ -12,9 +12,11 @@ mode `--ocr`, pembacaan confidence, cache, dan batasan.
   hanya memproses halaman `none`/`partial`.
 - Teks terdeteksi rusak/garbled (`garbled: true`): `read` memberi warning dan menyarankan
   `--ocr force`; mode `auto` tidak otomatis meng-OCR halaman yang punya text layer penuh.
-- `images --ocr-images` belum aktif pada milestone ini; gambar diekstrak tanpa OCR dan
-  perintah memberi warning. Untuk membaca teks pada gambar, gunakan `doreader ocr` pada
-  halaman PDF terkait atau `doreader pages` lalu baca PNG secara visual.
+- `images --ocr-images` aktif untuk **DOCX** (E6): gambar diekstrak lalu di-OCR dengan
+  backend E4; hasil masuk ke `text`/`ocr` di `images.json`. Tanpa backend: exit 0 + warning +
+  `pip install -r requirements-ocr.txt`. Untuk **PDF**, `--ocr-images` masih memberi warning
+  (gambar diekstrak tanpa OCR); gunakan `doreader ocr` pada halaman PDF terkait atau
+  `doreader pages` lalu baca PNG secara visual.
 
 ## Instalasi (manual, oleh pengguna)
 
@@ -133,8 +135,8 @@ Saat pipeline OCR berjalan (mode `auto`/`force` dengan backend tersedia), `read`
 ## Batasan & privasi
 
 - Pemrosesan sepenuhnya lokal/offline; tidak ada telemetry atau unggah dokumen.
-- Hanya halaman PDF (rasterisasi dengan PyMuPDF + Pillow) yang didukung; OCR gambar tertanam
-  DOCX/PDF belum diaktifkan (`--ocr-images` masih warning).
+- OCR halaman PDF memakai rasterisasi PyMuPDF + Pillow. `--ocr-images` pada `images`
+  mendukung gambar DOCX (EMF/WMF dilewati); `--ocr-images` untuk gambar PDF masih warning.
 - Hanya kode bahasa Latin `id`/`en` yang dijamin; `pytesseract` tetap memerlukan binary dan
   data bahasa Tesseract yang sesuai.
 - Error terstruktur: tanpa backend → exit 5; argumen (`--dpi`, `--lang`, `--pages`) salah →

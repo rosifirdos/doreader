@@ -1,7 +1,8 @@
-# Resep DOCX (E5 aktif; gambar di E6)
+# Resep DOCX (E6 aktif)
 
-> Status: **E5 (DOCX core)** — `inspect`, `read`, `text`, `tables`, `metadata`, dan `outline`
-> untuk `.docx` sudah aktif. `images` DOCX masih exit 5 sampai E6; `pages`/`ocr` khusus PDF.
+> Status: **E6 (DOCX gambar & media)** – `inspect`, `read`, `text`, `tables`, `metadata`,
+> `outline`, dan `images` untuk `.docx` sudah aktif, termasuk `read --images` dan
+> `images --ocr-images`. `pages`/`ocr` khusus PDF.
 
 ## Melihat struktur
 
@@ -29,7 +30,10 @@ doreader read "proposal.docx" --out "proposal-out" --format json
   sebelumnya dan ditandai `linked_to_previous: true` di JSON/manifest;
 - heading Markdown (`#`…`######`), daftar bullet/bernomor bertingkat, bold/italic
   (`**…**`, `*…*`, `***…***`), hyperlink `[teks](url)` / `[teks](#anchor)`,
-  `<!-- page break -->`, text box, dan `[Gambar: alt]`;
+  `<!-- page break -->`, text box, dan `[Gambar: alt]` (menjadi
+  `![alt](images/image-NNN.ext)` bila `--images`);
+- objek tertanam ditandai `[Objek tertanam: OLE]`, `[Diagram: alt]`, atau
+  `[SmartArt: alt]` tanpa diekstrak/dieksekusi;
 - rujukan tabel `[Tabel 1 → tables/table-001.csv]` (dengan `--no-tables`, tabel Markdown
   ditulis inline);
 - rujukan catatan kaki/akhir `Footnote [^1]` / `Endnote [^endnote-1]` di posisi kemunculan,
@@ -80,11 +84,34 @@ doreader tables "proposal.docx" --format md --out "proposal-out"
 
 Field yang tidak ada bernilai `null`; `custom` kosong `{}`.
 
-## Gambar (E6)
+## Gambar & media (E6)
 
-Gambar DOCX belum diekstrak di E5: `text`/`content.md` hanya menampilkan penanda
-`[Gambar: alt]` di posisi kemunculan; `images` DOCX masih exit 5, dan `read --images`
-memberi warning penundaan E6 tanpa menggagalkan `read`.
+```bash
+doreader images "laporan.docx" --out "laporan-out" --format json
+doreader read "laporan.docx" --images --out "laporan-out" --format json
+doreader images "laporan.docx" --ocr-images --lang id+en --out "laporan-out" --format json
+```
+
+- File gambar unik ditulis ke `DIR/images/image-NNN.<ext>` (format asli dipertahankan) +
+  `DIR/images/images.json`; nama selalu deterministik dan aman (nama internal paket tidak
+  pernah dipakai).
+- **Dedupe SHA-256:** gambar identik hanya ditulis sekali; duplikat menunjuk `file`/`path`
+  yang sama dengan entri di `occurrences[]` berisi anchor dan alt masing-masing.
+- **Anchor & alt:** `anchor: {section, paragraph, cell_path}` (`paragraph` = indeks paragraf
+  body 1-based; `cell_path` berisi `{table, row, col}` untuk gambar di sel tabel). `alt`
+  berasal dari `descr`/`title`/`name` gambar atau fallback VML.
+- **`read --images`:** `content.md` memuat `![alt](images/image-NNN.ext)` di posisi
+  kemunculan. Gambar di dalam sel tabel ditandai setelah blok tabel (anchor sel tetap di
+  manifest). Tanpa `--images`, `content.md` tetap memakai `[Gambar: alt]` dan folder
+  `images/` tidak dibuat.
+- **Objek tertanam:** OLE, chart, dan SmartArt hanya dicatat di `embedded_objects[]` dan
+  ditandai di teks; tidak ada file objek yang diekstrak atau dieksekusi. Gambar EMF/WMF tetap
+  diekstrak + warning (tidak didukung untuk pratinjau/OCR).
+- **`--ocr-images`:** OCR gambar DOCX via backend E4 (EMF/WMF dilewati). Hasil masuk ke
+  `text`/`ocr` per gambar, `occurrences[].text`, dan `data.ocr`. Tanpa backend: sukses
+  (exit 0) + warning + `pip install -r requirements-ocr.txt`.
+- **Tanpa gambar:** sukses, `count: 0`, `images_json: null`, folder `images/` tidak dibuat.
+  `--pages` pada DOCX → exit 2; DOCX rusak/`.doc` → exit 3.
 
 ## Format lama `.doc` dan dokumen rusak
 

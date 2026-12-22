@@ -14,11 +14,8 @@ from ..util.text import truncate_text
 from ..util.unicode_norm import normalize_text
 from .body import ListInfo, heading_level, list_info, split_sections
 from .common import (
-    A,
     OpenedDocx,
-    V,
     is_element,
-    local_name,
     open_docx,
     rattr,
     wattr,
@@ -27,6 +24,12 @@ from .common import (
 from .headers import (
     build_sections_headers_footers,
     field_placeholder,
+)
+from .images import (
+    DocxImageCollector,
+    drawing_kind,
+    extract_drawing_alt,
+    object_marker,
 )
 from .notes import (
     CommentEntry,
@@ -40,8 +43,6 @@ from .tables import DocxTable, TableCollector, render_table_markdown
 
 PAGE_BREAK_SENTINEL = "\ue000PAGE_BREAK\ue000"
 PAGE_BREAK_MARKER = "<!-- page break -->"
-_IMAGE_TAGS = {f"{{{A}}}blip", f"{{{V}}}imagedata"}
-_CHART_TAG = "{http://schemas.openxmlformats.org/drawingml/2006/chart}chart"
 _HSPACE_RE = re.compile(r"[ ]{2,}")
 
 
@@ -97,10 +98,12 @@ class DocxRenderer:
         *,
         tracked_changes: str = "final",
         table_mode: str = "inline",
+        image_collector: DocxImageCollector | None = None,
     ) -> None:
         self.opened = opened
         self.tracked_changes = tracked_changes
         self.table_mode = table_mode
+        self.image_collector = image_collector
         self.collector = TableCollector(tracked_changes=tracked_changes)
         self.footnotes: dict[str, NoteEntry] = parse_footnotes(opened)
         self.endnotes: dict[str, NoteEntry] = parse_endnotes(opened)
@@ -178,25 +181,26 @@ class DocxRenderer:
         section: int,
         anchor: int,
     ) -> None:
-        alt = ""
-        for doc_pr in node.iter():
-            tag = getattr(doc_pr, "tag", "")
-            if isinstance(tag, str) and local_name(tag) == "docPr":
-                alt = (
-                    doc_pr.get("descr")
-                    or doc_pr.get("title")
-                    or doc_pr.get("name")
-                    or ""
-                )
-                break
-        has_image = any(getattr(el, "tag", None) in _IMAGE_TAGS for el in node.iter())
-        if has_image:
-            state.parts.append(f"[Gambar: {alt}]" if alt else "[Gambar]")
-        has_chart = any(
-            getattr(el, "tag", None) in (_CHART_TAG,) for el in node.iter()
-        )
-        if has_chart and not has_image:
-            state.parts.append(f"[Diagram: {alt}]" if alt else "[Diagram]")
+        alt = extract_drawing_alt(node)
+        if self.image_collector is not None:
+            marker = self.image_collector.record_drawing(
+                node,
+                section=section,
+                anchor=anchor,
+                cell_path=[],
+                table_index=None,
+                scan_textboxes=False,
+            )
+            if marker:
+                state.parts.append(marker)
+        else:
+            kind = drawing_kind(node)
+            if kind in ("ole", "chart", "smartart"):
+                marker = object_marker(kind, alt)
+                if marker:
+                    state.parts.append(marker)
+            elif kind == "image":
+                state.parts.append(f"[Gambar: {alt}]" if alt else "[Gambar]")
         for txbx in node.iter(wtag("txbxContent")):
             self._render_textbox(txbx, state, section=section, anchor=anchor)
 
@@ -477,6 +481,10 @@ class DocxRenderer:
                     section=section,
                     paragraph=anchor,
                 )
+                if self.image_collector is not None:
+                    self.image_collector.record_table(
+                        child, section=section, paragraph=anchor
+                    )
                 blocks.extend(self._render_table_blocks(table))
             elif tag in (wtag("sdt"), wtag("sdtContent"), wtag("customXml")):
                 blocks.extend(
@@ -504,6 +512,8 @@ class DocxRenderer:
             blocks.append(render_table_markdown(table))
         for nested in self._nested_tables(table):
             blocks.extend(self._render_table_blocks(nested))
+        if self.image_collector is not None:
+            blocks.extend(self.image_collector.markers_for_table(table.index))
         return blocks
 
     def _header_footer_blocks(
@@ -551,6 +561,12 @@ class DocxRenderer:
                         section=section.index,
                         paragraph=self.body_paragraphs,
                     )
+                    if self.image_collector is not None:
+                        self.image_collector.record_table(
+                            block,
+                            section=section.index,
+                            paragraph=self.body_paragraphs,
+                        )
                     blocks.extend(self._render_table_blocks(table))
             blocks.extend(self._header_footer_blocks(hf_entry, "footers", "footer"))
 
@@ -620,11 +636,13 @@ def render_docx(
     *,
     tracked_changes: str = "final",
     table_mode: str = "inline",
+    image_collector: DocxImageCollector | None = None,
 ) -> DocxRenderResult:
     return DocxRenderer(
         opened,
         tracked_changes=tracked_changes,
         table_mode=table_mode,
+        image_collector=image_collector,
     ).render()
 
 

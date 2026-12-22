@@ -719,7 +719,7 @@ def test_read_docx_rich_builds_bundle_with_markers_and_manifest(
     assert meta["custom"]["Departemen"] == "Keuangan"
 
 
-def test_read_docx_tracked_changes_all_and_images_warning(
+def test_read_docx_tracked_changes_all_and_images_extract(
     cli, samples: Path, tmp_path: Path, validate_envelope
 ):
     bundle = tmp_path / "tracked-all"
@@ -739,12 +739,16 @@ def test_read_docx_tracked_changes_all_and_images_warning(
     data = envelope["data"]
     assert data["tracked_changes"] == "all"
     assert data["images_requested"] is True
-    assert data["outputs"]["images"] == []
-    assert data["outputs"]["images_json"] is None
-    assert any("E6" in warning or "--images" in warning for warning in envelope["warnings"])
+    assert data["counts"]["images"] == 1
+    assert len(data["outputs"]["images"]) == 1
+    assert Path(data["outputs"]["images"][0]).is_file()
+    assert Path(data["outputs"]["images_json"]).is_file()
+    assert data["images"][0]["file"] == "image-001.png"
+    assert data["images"][0]["alt"] == "Logo sintetis"
+    assert not any("E6" in warning or "--images" in warning for warning in envelope["warnings"])
     content = (bundle / "content.md").read_text(encoding="utf-8")
     assert "Kalimat {+tambahan+} normal {-dihapus-} final." in content
-    assert "[Gambar: Logo sintetis]" in content
+    assert "![Logo sintetis](images/image-001.png)" in content
 
 
 def test_read_docx_minimal_and_no_tables_and_truncation(
@@ -978,7 +982,7 @@ def test_read_docx_structured_exit_3(
 
 
 def test_docx_pdf_only_commands_still_exit_5(cli, samples: Path, validate_envelope):
-    for command_name in ("images", "pages", "ocr"):
+    for command_name in ("pages", "ocr"):
         result = cli(
             command_name,
             str(samples / "sample.docx"),

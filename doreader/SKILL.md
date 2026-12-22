@@ -40,17 +40,18 @@ tidak menyebut `doreader` dan walaupun alat baca bawaan tersedia.
 | OCR halaman scan | `ocr` |
 | Banyak file → bundle + `manifest.json` | `batch` |
 
-> **Status implementasi (E5):** semua perintah PDF aktif (`doctor`, `inspect`, `read`, `text`,
+> **Status implementasi (E6):** semua perintah PDF aktif (`doctor`, `inspect`, `read`, `text`,
 > `tables`, `metadata`, `outline`, `images`, `pages`, `ocr`). Untuk DOCX sudah aktif:
 > `inspect` (validasi OOXML + hitungan section/paragraf/tabel/gambar/header-footer/footnote/
 > endnote/komentar + ringkasan metadata), `read` (bundle `content.md`, `meta.json`,
-> `tables/`, `manifest.json`, penanda section/header/footer, catatan, komentar), `text`
-> (heading, daftar bertingkat, hyperlink, bold/italic, text box, page break,
-> `--tracked-changes final|all`), `tables` (CSV + `tables.json`, sel gabungan, header,
-> tabel bersarang, anchor), `metadata` (core + app + custom), dan `outline` (heading).
-> `images` DOCX menunggu E6 (`read --images` pada DOCX memberi warning, bukan error);
-> `pages`/`ocr` khusus PDF; `batch` menunggu E7 — perintah tersebut mengembalikan error
-> terstruktur exit code 5. Sampaikan hal ini apa adanya ke pengguna; jangan mengarang hasil.
+> `tables/`, `manifest.json`, penanda section/header/footer, catatan, komentar; `--images`
+> mengekstrak gambar + rujukan inline), `text` (heading, daftar bertingkat, hyperlink,
+> bold/italic, text box, page break, `--tracked-changes final|all`), `tables` (CSV +
+> `tables.json`, sel gabungan, header, tabel bersarang, anchor), `metadata` (core + app +
+> custom), `outline` (heading), dan `images` (dedupe sha256, anchor + alt, `--ocr-images`,
+> penandaan OLE/chart/SmartArt tanpa eksekusi, warning EMF/WMF). `pages`/`ocr` khusus PDF;
+> `batch` menunggu E7 – perintah tersebut mengembalikan error terstruktur exit code 5.
+> Sampaikan hal ini apa adanya ke pengguna; jangan mengarang hasil.
 
 ## Prasyarat & `doctor`
 
@@ -82,7 +83,9 @@ doreader <command> [opsi] <file> --format json
    → baca `content.md` yang dicetak; ikuti rujukan `[Tabel N → tables/table-NNN.csv]` dan
    gambar di `manifest.json`/`images.json`. Tabel diekstrak default (`--no-tables` untuk
    melewati). DOCX: heading Markdown, daftar, catatan kaki/akhir, komentar, header/footer per
-   section (field `{{PAGE}}`/`{{NUMPAGES}}`), dan `--tracked-changes final|all`.
+   section (field `{{PAGE}}`/`{{NUMPAGES}}`), dan `--tracked-changes final|all`. Untuk gambar
+   DOCX pakai `--images` (rujukan inline `![alt](images/image-NNN.ext)` + `images.json`);
+   objek OLE/chart/SmartArt hanya ditandai, tidak diekstrak/dieksekusi.
 4. **Dokumen besar / hanya butuh bagian tertentu:** `doreader outline <file>` lalu
    `doreader text <file> --pages A-B` (PDF; urutan dipertahankan; `--mode plain|blocks|layout`).
    Untuk DOCX, `outline` memakai heading style/`outlineLvl` dan `text` menerima `--max-chars`
@@ -116,12 +119,12 @@ JSON selalu absolut. `--out` default ke folder temp sistem `<temp>/doreader/<slu
 |---|---|
 | `doctor` | `--format json` |
 | `inspect <path...>` | `--format json`, `--password` (PDF terenkripsi) |
-| `read <file>` | `--out DIR`, `--pages 1,3-5` (PDF), `--ocr auto\|force\|never`, `--lang id+en`, `--tables/--no-tables`, `--images`, `--max-chars N`, `--tracked-changes final\|all` (DOCX), `--password` (PDF) |
+| `read <file>` | `--out DIR`, `--pages 1,3-5` (PDF), `--ocr auto\|force\|never`, `--lang id+en`, `--tables/--no-tables`, `--images` (PDF & DOCX), `--max-chars N`, `--tracked-changes final\|all` (DOCX), `--password` (PDF) |
 | `text <file>` | `--pages` (PDF), `--mode plain\|blocks\|layout`, `--max-chars`, `--tracked-changes final\|all` (DOCX), `--password` (PDF) |
 | `tables <file>` | `--pages` (PDF), `--out`, `--format md\|json\|csv`, `--tracked-changes final\|all` (DOCX), `--password` (PDF) |
 | `metadata <file>` | `--format md\|json`, `--password` (PDF) |
 | `outline <file>` | `--format md\|json`, `--password` (PDF) |
-| `images <file>` | `--pages`, `--out`, `--password`, `--ocr-images`, `--lang` |
+| `images <file>` | `--out`, `--ocr-images`, `--lang` (DOCX), `--pages`/`--password` (PDF) |
 | `pages <file>` | `--pages 3,5-7`, `--dpi 150`, `--out`, `--password` |
 | `ocr <file>` | `--pages`, `--lang id+en`, `--out`, `--force`, `--dpi 300`, `--password` |
 | `batch <input...>` | `--out`, `--tasks`, `--jobs N`, `--resume`, `--recursive`, `--continue-on-error` |
@@ -167,9 +170,11 @@ doreader read "laporan.pdf" --out "laporan-out" --tables --format json
 doreader outline "kontrak.pdf" --format json
 doreader text "kontrak.pdf" --pages 10-20 --format md
 
-# Word / DOCX: struktur, isi lengkap, tabel, catatan, metadata
+# Word / DOCX: struktur, isi lengkap, tabel, catatan, gambar, metadata
 doreader inspect "proposal.docx" --format json
 doreader read "proposal.docx" --out "proposal-out" --format json
+doreader read "proposal.docx" --images --out "proposal-out" --format json
+doreader images "proposal.docx" --out "proposal-out" --format json
 doreader tables "proposal.docx" --format csv --out "proposal-out"
 doreader text "proposal.docx" --tracked-changes all --format md
 doreader metadata "proposal.docx" --format json
@@ -190,7 +195,8 @@ doreader text "rahasia.pdf" --password "…" --format json
 
 - Sitasi setiap klaim faktual dengan lokasi: `[hal. 3]` (PDF) atau `[bagian 2.1]`/`[§3]` (DOCX).
 - Untuk tabel: `[Tabel 2, hal. 5]` → rujuk `tables/table-002.csv`.
-- Untuk gambar: `[Gambar 1, hal. 7]` → rujuk `images/image-001.png`.
+- Untuk gambar: `[Gambar 1, hal. 7]` → rujuk `images/image-001.png`; DOCX pakai anchor
+  `{section, paragraph, cell_path}` dari `images.json` (mis. `[Gambar 1, bagian 1 par. 2]`).
 - Jangan mengarang nomor halaman/section; jika ragu, baca ulang bagian terkait.
 
 ## Aturan hemat token

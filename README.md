@@ -3,7 +3,7 @@
 Agent Skill + Python CLI untuk membaca, mengekstrak, dan mengubah dokumen **PDF** dan **DOCX**
 menjadi teks, tabel, metadata, gambar, dan bundle terstruktur — tanpa menulis skrip ad-hoc.
 
-> Status: **E5 (DOCX core)** — untuk PDF sudah aktif: `doctor`, `inspect`, `read`
+> Status: **E6 (DOCX gambar & media)** - untuk PDF sudah aktif: `doctor`, `inspect`, `read`
 > (bundle `content.md`, `meta.json`, `tables/`, `manifest.json`, opsional `images/` dan
 > `ocr.json`), `text`, `tables` (CSV + `tables.json` + Markdown, deteksi sel gabungan),
 > `metadata`, `outline`, `images` (dedupe sha256 + `images.json`), `pages` (render PNG
@@ -11,14 +11,16 @@ menjadi teks, tabel, metadata, gambar, dan bundle terstruktur — tanpa menulis 
 > cache `.ocr-cache.json`). Untuk DOCX sudah aktif: `inspect` (validasi OOXML, hitungan
 > section/paragraf/tabel/gambar/header-footer/footnote/endnote/komentar, ringkasan metadata),
 > `read` (bundle `content.md`, `meta.json`, `tables/`, `manifest.json` dengan penanda section/
-> header/footer, tabel, catatan kaki/akhir, komentar), `text` (heading, daftar bertingkat,
-> hyperlink, bold/italic, text box, page break, `--tracked-changes final|all`), `tables`
-> (CSV + JSON, sel gabungan, `tblHeader`, anchor, tabel bersarang), `metadata` (core + app +
-> custom), dan `outline`. Termasuk `--pages` (PDF), `--password` (PDF),
+> header/footer, tabel, catatan kaki/akhir, komentar; `--images` mengekstrak gambar + rujukan
+> inline), `text` (heading, daftar bertingkat, hyperlink, bold/italic, text box, page break,
+> `--tracked-changes final|all`), `tables` (CSV + JSON, sel gabungan, `tblHeader`, anchor,
+> tabel bersarang), `metadata` (core + app + custom), `outline`, dan `images` (dedupe sha256,
+> anchor + alt, `--ocr-images`, penandaan OLE/chart/SmartArt tanpa eksekusi, warning EMF/WMF).
+> Termasuk `--pages` (PDF), `--password` (PDF),
 > `--ocr auto|force|never`, auto-repair PDF rusak ringan, deteksi teks garbled, `--max-chars`,
 > fallback visual `pages`, serta error terstruktur exit 3 untuk `.doc` legacy/terenkripsi/
-> rusak/non-DOCX. `images` DOCX (E6), `pages`/`ocr` DOCX, dan `batch` (E7) masih
-> mengembalikan error terstruktur (exit 5) sampai epic berikutnya selesai.
+> rusak/non-DOCX. `pages`/`ocr` DOCX, dan `batch` (E7) masih mengembalikan error terstruktur
+> (exit 5) sampai epic berikutnya selesai.
 
 ## Quickstart
 
@@ -52,9 +54,11 @@ python doreader/scripts/doreader.py pages laporan.pdf --pages 3 --dpi 150 --out 
 python doreader/scripts/doreader.py read scan.pdf --out scan-out --ocr auto --lang id+en --format json
 python doreader/scripts/doreader.py ocr scan.pdf --pages 1-3 --lang id+en --out scan-out --format json
 
-# 9. DOCX: inspeksi, isi lengkap, tabel, metadata, heading, tracked changes
+# 9. DOCX: inspeksi, isi lengkap, tabel, gambar, metadata, heading, tracked changes
 python doreader/scripts/doreader.py inspect proposal.docx --format json
 python doreader/scripts/doreader.py read proposal.docx --out proposal-out --format json
+python doreader/scripts/doreader.py read proposal.docx --images --out proposal-out --format json
+python doreader/scripts/doreader.py images proposal.docx --out proposal-out --format json
 python doreader/scripts/doreader.py tables proposal.docx --out proposal-out --format csv
 python doreader/scripts/doreader.py metadata proposal.docx --format json
 python doreader/scripts/doreader.py outline proposal.docx --format json

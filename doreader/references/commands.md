@@ -1,10 +1,11 @@
 # Referensi perintah `doreader`
 
-> Status: **E5 (DOCX core)**. Semua perintah PDF sudah aktif: `doctor`, `inspect`, `read`,
-> `text`, `tables`, `metadata`, `outline`, `images`, `pages`, dan `ocr`. Untuk DOCX, perintah
-> `inspect`, `read`, `text`, `tables`, `metadata`, dan `outline` sudah aktif; `images` DOCX
-> menunggu E6, sedangkan `pages`/`ocr` khusus PDF; `batch` menunggu E7 (exit code 5).
-> Semua perintah mendukung `--format md|json` (default `md`); `tables` juga `csv`.
+> Status: **E6 (DOCX gambar & media)**. Semua perintah PDF sudah aktif: `doctor`, `inspect`,
+> `read`, `text`, `tables`, `metadata`, `outline`, `images`, `pages`, dan `ocr`. Untuk DOCX,
+> perintah `inspect`, `read`, `text`, `tables`, `metadata`, `outline`, dan `images` sudah
+> aktif (termasuk `read --images` dan `--ocr-images`); `pages`/`ocr` khusus PDF; `batch`
+> menunggu E7 (exit code 5). Semua perintah mendukung `--format md|json` (default `md`);
+> `tables` juga `csv`.
 
 ## Konvensi umum
 
@@ -12,7 +13,7 @@
 - `--out DIR`: folder artefak. Default: `<folder temp sistem>/doreader/<slug>`.
 - `--pages RANGE`: sintaks `1,3-5,9` (1-based, inklusif, urutan dipertahankan; duplikat
   dihapus, kemunculan pertama dipertahankan). Di luar jangkauan/sintaks salah → exit 2.
-  Khusus PDF; pada DOCX (`text`/`tables`/`read`) → exit 2 dengan saran memakai penanda section.
+  Khusus PDF; pada DOCX (`text`/`tables`/`read`/`images`) → exit 2 dengan saran memakai penanda section.
 - `--max-chars N`: default `40000` (minimal 1). Bila terpotong muncul penanda
   `[... terpotong: ...]` beserta perintah lanjutan.
 - `--tracked-changes final|all`: default `final`. Pada DOCX, `final` menerima sisipan dan
@@ -91,7 +92,7 @@ PDF) → metadata → tabel → (opsional) gambar → bundle di `--out DIR` (def
 | `--ocr MODE` | `auto` | `auto` (halaman `none`/`partial` saja) \| `force` (semua halaman, abaikan cache) \| `never` (tanpa backend) |
 | `--lang LANGS` | `id+en` | Bahasa OCR (`id`, `en`, `id+en`, alias `ind`/`eng`) |
 | `--tables / --no-tables` | aktif | Ekstraksi tabel ke `tables/` |
-| `--images` | nonaktif | Ekstrak gambar ke `images/` + `images.json` (PDF; DOCX menunggu E6 → warning) |
+| `--images` | nonaktif | Ekstrak gambar ke `images/` + `images.json` (PDF & DOCX; rujukan inline di `content.md`) |
 | `--max-chars N` | 40000 | Batas isi yang dicetak ke stdout |
 | `--tracked-changes final\|all` | `final` | Tampilan tracked changes DOCX |
 | `--password PW` | — | Password PDF terenkripsi |
@@ -134,19 +135,24 @@ serta `ocr.json` + `.ocr-cache.json` (hanya bila pipeline OCR dijalankan).
   `tables/tables.json` + `tables/table-NNN.csv`. `content.md` memuat `<!-- section: N -->`,
   `<!-- header: default|first|even -->` … `<!-- /header -->`,
   `<!-- footer: default|first|even -->` … `<!-- /footer -->`, heading Markdown, daftar,
-  hyperlink, `<!-- page break -->`, `[Gambar: alt]` (E6 belum mengekstrak file),
+  hyperlink, `<!-- page break -->`, `[Gambar: alt]` (atau rujukan inline `![alt](images/image-NNN.ext)` bila `--images`),
   `[Tabel N → tables/table-NNN.csv]` (atau tabel Markdown inline bila `--no-tables`),
   `Footnote [^1]` / `Footnote [^1]: …`, `Endnote [^endnote-1]: …`, dan
-  `Komentar (Nama, YYYY-MM-DD): teks`. `--images` pada DOCX memberi warning penundaan E6,
-  bukan error. `--pages` pada DOCX → exit 2.
+  `Komentar (Nama, YYYY-MM-DD): teks`. Tanpa `--images`, gambar tetap berupa penanda
+  `[Gambar: alt]`; objek tertanam ditandai `[Objek tertanam: OLE]`, `[Diagram: alt]`, atau
+  `[SmartArt: alt]` tanpa diekstrak. Dengan `--images`, gambar menjadi rujukan inline
+  `![alt](images/image-NNN.ext)` di posisi kemunculan dan file + `images/images.json`
+  ditulis; DOCX tanpa gambar tidak membuat folder `images/`. `--pages` pada DOCX → exit 2.
 - Data JSON DOCX: `format: "docx"`, `bundle_dir`, `out_dir`, `sections`, `tracked_changes`,
   `tables_requested`, `images_requested`, `truncated`, `chars_total`, `chars_returned`, `text`,
   `outputs` (`bundle`, `content`, `meta`, `manifest`, `tables_json`, `tables[]`, `images_json`,
   `images[]`, `ocr`), `counts` (`sections`, `tables`, `images`, `footnotes`, `endnotes`,
-  `comments`, `headers`, `footers`), `tables`, `headers_footers`, `comments`, `footnotes`,
-  `endnotes`. Manifest DOCX menambahkan field yang sama (`headers_footers`, `comments`,
-  `footnotes`, `endnotes`, `tracked_changes`) agar bisa dipakai agent tanpa membuka `content.md`.
-  `meta.json` memakai bentuk payload `metadata` DOCX.
+  `comments`, `headers`, `footers`), `tables`, `images`, `image_occurrences`,
+  `embedded_objects`, `headers_footers`, `comments`, `footnotes`, `endnotes`. Manifest DOCX
+  menambahkan field yang sama (`headers_footers`, `comments`, `footnotes`, `endnotes`,
+  `tracked_changes`; `images`, `image_occurrences`, `embedded_objects` bila `--images`) agar
+  bisa dipakai agent tanpa membuka `content.md`. `meta.json` memakai bentuk payload
+  `metadata` DOCX.
 - DOCX minimal (tanpa tabel/gambar/header) → status `ok`, `counts` bernilai 0, `tables.json`
   tetap ditulis dengan `tables: []`, tanpa warning.
 - `.doc` legacy, DOCX terenkripsi, ZIP rusak → exit 3 terstruktur.
@@ -283,33 +289,50 @@ Field JSON: `format`, `pages`, `has_outline`, `count`, `outline: [{level, title,
 
 ## `doreader images <file>`
 
-**Aktif di E3 untuk PDF** (P2; DOCX → exit 5 sampai E6). Mengekstrak gambar tertanam ke
-`DIR/images/` (`image-001.<ext>`, `image-002.<ext>`, …) + `DIR/images/images.json`
+**Aktif di E3 untuk PDF dan E6 untuk DOCX.** Mengekstrak gambar tertanam ke `DIR/images/`
+(`image-001.<ext>`, `image-002.<ext>`, …) + `DIR/images/images.json`
 (default `<temp>/doreader/<slug>/images/`).
 
 | Opsi | Default | Keterangan |
 |---|---|---|
-| `--pages RANGE` | semua | Rentang halaman |
+| `--pages RANGE` | semua | Rentang halaman (khusus PDF; DOCX → exit 2) |
 | `--out DIR` | temp | Folder output; artefak di `DIR/images/` |
-| `--password PW` | — | Password PDF terenkripsi |
-| `--ocr-images` | nonaktif | OCR teks pada gambar (belum aktif; warning + gambar tetap diekstrak) |
-| `--lang LANGS` | `id+en` | Bahasa OCR |
+| `--password PW` | – | Password PDF terenkripsi |
+| `--ocr-images` | nonaktif | OCR teks pada gambar via backend E4 (DOCX; PDF belum aktif → warning) |
+| `--lang LANGS` | `id+en` | Bahasa OCR (`id`, `en`, `id+en`, alias `ind`/`eng`) |
 
-- Format asli dipertahankan bila memungkinkan (`ext` dari PyMuPDF, fallback Pillow, terakhir
-  `bin`); file diberi nama deterministik dan **dedupe berdasarkan SHA-256** — gambar identik
-  hanya ditulis sekali, semua halaman asal dicatat di `pages[]`.
-- `images.json`: `schema_version`, `format: "pdf"`, `pages_total`, `pages`, `count`,
-  `images[]` dengan `{index, file, format, width, height, size_bytes, sha256, page, pages,
-  xrefs, path (absolut)}`. Data JSON memuat daftar yang sama di `data.images[]`, plus
-  `data.out_dir`, `data.images_json`, `data.count`.
+- **PDF:** format asli dipertahankan bila memungkinkan (`ext` dari PyMuPDF, fallback Pillow,
+  terakhir `bin`); file diberi nama deterministik dan **dedupe berdasarkan SHA-256** – gambar
+  identik hanya ditulis sekali, semua halaman asal dicatat di `pages[]`. `images.json`:
+  `schema_version`, `format: "pdf"`, `pages_total`, `pages`, `count`, `images[]` dengan
+  `{index, file, format, width, height, size_bytes, sha256, page, pages, xrefs, path}`.
+- **DOCX (E6):** menelusuri body, tabel (termasuk sel bersarang), header/footer, dan text box
+  berurutan. Nama file selalu deterministik `image-NNN.<ext>` (tidak memakai nama internal
+  paket); format asli dipertahankan, dedupe SHA-256 – duplikat menunjuk `file`/`path` yang
+  sama dan mencatat anchor + alt masing-masing di `occurrences[]`. `images.json`:
+  `schema_version`, `format: "docx"`, `sections`, `count` (gambar unik),
+  `occurrence_count`, `images[]` (`{index, file, format, width, height, size_bytes, sha256,
+  anchor: {section, paragraph, cell_path}, alt, path, occurrences[], text, ocr}`),
+  `occurrences[]`, `embedded_objects[]`, dan `ocr` bila `--ocr-images`.
+- **Objek tertanam (FR-54):** OLE/chart/SmartArt hanya dicatat di `embedded_objects[]`
+  (`{type, anchor, name, alt, prog_id?, part?}`) dan ditandai di teks; tidak diekstrak atau
+  dieksekusi. Gambar EMF/WMF tetap diekstrak dengan format asli + warning bahwa format tidak
+  didukung untuk pratinjau/OCR.
+- **`--ocr-images` (FR-53):** menjalankan backend OCR E4 pada gambar DOCX (EMF/WMF dilewati)
+  dan mengisi `images[].text`, `images[].ocr` (`{text, confidence, backend, lang}`),
+  `occurrences[].text`, serta `data.ocr` (`{enabled, available, backend, lang, languages}`).
+  Tanpa backend: exit 0 + warning + `next: ["pip install -r requirements-ocr.txt"]`; kegagalan
+  OCR per gambar dicatat sebagai warning dan tidak menggagalkan ekstraksi.
+- **DOCX tanpa gambar:** sukses, `count: 0`, `occurrences: []`, `images_json: null`, folder
+  `images/` tidak dibuat. `--pages` pada DOCX → exit 2; DOCX rusak/`.doc` → exit 3.
 - Batas keamanan: maksimal 50 MiB per gambar dan 500 gambar unik; yang melebihi dilewati
-  dengan warning. PDF tanpa gambar → status `ok`, daftar kosong, `images.json` tetap ditulis.
-- PDF terenkripsi/rusak total/format tak didukung → exit 3; `--pages` salah → exit 2;
-  DOCX → exit 5 (E6).
+  dengan warning. Semua file ditulis di dalam `--out` (path internal paket tidak pernah dipakai
+  sebagai nama/lokasi output).
+- PDF terenkripsi/rusak total/format tak didukung → exit 3; `--pages` salah → exit 2.
 
 ## `doreader pages <file>`
 
-**Aktif di E3 untuk PDF** (DOCX → exit 5 sampai E6). Merender halaman PDF terpilih ke PNG
+**Aktif di E3 untuk PDF** (DOCX → exit 5; khusus PDF). Merender halaman PDF terpilih ke PNG
 agar bisa dibaca visual oleh agent. File `page-NNN.png` ditulis langsung ke `--out DIR`
 (default `<temp>/doreader/<slug>/pages/`).
 
@@ -325,7 +348,7 @@ agar bisa dibaca visual oleh agent. File `page-NNN.png` ditulis langsung ke `--o
   path + ukuran piksel.
 - PNG valid (bisa dibuka Pillow); halaman A4 595×842 pt pada 150 DPI ≈ 1240×1754 px.
 - `--dpi` di luar 36–600 / bukan angka, atau `--pages` salah → exit 2; PDF
-  terenkripsi/rusak total/format tak didukung → exit 3; DOCX → exit 5 (E6).
+  terenkripsi/rusak total/format tak didukung → exit 3; DOCX → exit 5.
 
 ## `doreader ocr <file>`
 
